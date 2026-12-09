@@ -1,0 +1,14 @@
+{
+  "_file": "backend/models.json",
+  "_project": "AI Unit Test Generator",
+  "_purpose": "Add AI endpoints that speak the OpenAI chat completions API without writing code. Each entry appears as its own connector in the model chooser. Restart the app after editing.",
+  "_example": {
+    "id": "my-vllm",
+    "label": "My vLLM server",
+    "base_url": "http://gpu-box:8000/v1",
+    "api_key_env": "MY_VLLM_KEY",
+    "needs_api_key": false,
+    "models": ["qwen2.5-coder-32b"]
+  },
+  "openai_compatible": []
+}

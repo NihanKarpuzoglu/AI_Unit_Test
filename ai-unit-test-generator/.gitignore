@@ -1,0 +1,8 @@
+# File: .gitignore | Project: AI Unit Test Generator | Purpose: files git should not track.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+workspace/
+sample_project/

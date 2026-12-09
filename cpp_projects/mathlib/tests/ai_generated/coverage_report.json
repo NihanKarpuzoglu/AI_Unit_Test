@@ -1,0 +1,1294 @@
+{
+  "generated": "2026-11-22T14:43:10",
+  "goals": {
+    "pass_goal": 100.0,
+    "coverage_goal": 85.0,
+    "pass_met": true,
+    "coverage_met": false,
+    "met": false
+  },
+  "tests": {
+    "total": 102,
+    "passed": 102,
+    "failed": 0,
+    "pass_rate": 100.0,
+    "cases": [
+      {
+        "suite": "Fraction_Fraction",
+        "name": "numerator_L17_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 15,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "numerator_L17_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 27,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "numerator_L17_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 39,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "numerator_L17_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 51,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "numerator_L17_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 63,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "numerator_L17_Case6",
+        "status": "passed",
+        "time": 0.001,
+        "file": "test_fraction.cpp",
+        "line": 75,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "denominator_L18_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 87,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "denominator_L18_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 99,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "denominator_L18_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 111,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "denominator_L18_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 123,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "denominator_L18_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 135,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "denominator_L18_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 147,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toDouble_L31_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 159,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toDouble_L31_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 171,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toDouble_L31_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 183,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toDouble_L31_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 195,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toDouble_L31_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 207,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toDouble_L31_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 219,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toString_L33_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 231,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toString_L33_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 243,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toString_L33_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 255,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toString_L33_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 267,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toString_L33_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 279,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "toString_L33_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 291,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "parse_L35_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 303,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "parse_L35_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 315,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "parse_L35_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 327,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "parse_L35_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 339,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "parse_L35_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 351,
+        "message": ""
+      },
+      {
+        "suite": "Fraction_Fraction",
+        "name": "parse_L35_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_fraction.cpp",
+        "line": 363,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "gcd_L12_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 14,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "gcd_L12_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 27,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "gcd_L12_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 40,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "gcd_L12_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 53,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "gcd_L12_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 66,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "gcd_L12_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 79,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "lcm_L15_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 92,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "lcm_L15_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 105,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "lcm_L15_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 118,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "lcm_L15_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 131,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "lcm_L15_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 144,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "lcm_L15_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 157,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "isPrime_L17_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 170,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "isPrime_L17_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 182,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "isPrime_L17_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 194,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "isPrime_L17_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 206,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "isPrime_L17_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 218,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "isPrime_L17_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 230,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "factorial_L20_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 242,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "factorial_L20_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 254,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "factorial_L20_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 266,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "factorial_L20_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 278,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "factorial_L20_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 290,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "factorial_L20_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 302,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "primeFactors_L23_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 314,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "primeFactors_L23_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 326,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "primeFactors_L23_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 338,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "primeFactors_L23_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 350,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "primeFactors_L23_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 362,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "primeFactors_L23_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 374,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "clamp_L26_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 386,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "clamp_L26_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 400,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "clamp_L26_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 414,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "clamp_L26_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 428,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "clamp_L26_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 442,
+        "message": ""
+      },
+      {
+        "suite": "Number_Utils",
+        "name": "clamp_L26_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_number_utils.cpp",
+        "line": 456,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "mean_L11_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 14,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "mean_L11_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 26,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "mean_L11_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 38,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "mean_L11_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 50,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "mean_L11_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 62,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "mean_L11_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 74,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "median_L12_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 86,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "median_L12_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 98,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "median_L12_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 110,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "median_L12_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 122,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "median_L12_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 134,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "median_L12_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 146,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "variance_L14_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 158,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "variance_L14_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 170,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "variance_L14_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 182,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "variance_L14_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 194,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "variance_L14_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 206,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "variance_L14_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 218,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "standardDeviation_L15_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 230,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "standardDeviation_L15_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 242,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "standardDeviation_L15_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 254,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "standardDeviation_L15_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 266,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "standardDeviation_L15_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 278,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "standardDeviation_L15_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 290,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "minValue_L16_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 302,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "minValue_L16_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 314,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "minValue_L16_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 326,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "minValue_L16_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 338,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "minValue_L16_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 350,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "minValue_L16_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 362,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "maxValue_L17_Case1",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 374,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "maxValue_L17_Case2",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 386,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "maxValue_L17_Case3",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 398,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "maxValue_L17_Case4",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 410,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "maxValue_L17_Case5",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 422,
+        "message": ""
+      },
+      {
+        "suite": "Statistics",
+        "name": "maxValue_L17_Case6",
+        "status": "passed",
+        "time": 0.0,
+        "file": "test_statistics.cpp",
+        "line": 434,
+        "message": ""
+      }
+    ]
+  },
+  "coverage": {
+    "covered": 108,
+    "total": 142,
+    "percent": 76.06,
+    "targets": [
+      {
+        "kind": "file",
+        "file": "include/mathlib/fraction.hpp",
+        "name": "",
+        "label": "include/mathlib/fraction.hpp",
+        "start_line": 0,
+        "end_line": 0,
+        "covered": 34,
+        "total": 65,
+        "percent": 52.31,
+        "uncovered": [
+          {
+            "file": "src/fraction.cpp",
+            "lines": [
+              32,
+              33,
+              36,
+              37,
+              40,
+              41,
+              44,
+              45,
+              46,
+              48,
+              51,
+              52,
+              55,
+              56,
+              59,
+              60,
+              63,
+              64,
+              87,
+              88,
+              90,
+              92,
+              93,
+              94,
+              95,
+              96,
+              98,
+              99,
+              100,
+              102,
+              104
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "file",
+        "file": "include/mathlib/number_utils.hpp",
+        "name": "",
+        "label": "include/mathlib/number_utils.hpp",
+        "start_line": 0,
+        "end_line": 0,
+        "covered": 43,
+        "total": 46,
+        "percent": 93.48,
+        "uncovered": [
+          {
+            "file": "src/number_utils.cpp",
+            "lines": [
+              34,
+              35,
+              67
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "file",
+        "file": "include/mathlib/statistics.hpp",
+        "name": "",
+        "label": "include/mathlib/statistics.hpp",
+        "start_line": 0,
+        "end_line": 0,
+        "covered": 27,
+        "total": 27,
+        "percent": 100.0,
+        "uncovered": []
+      },
+      {
+        "kind": "file",
+        "file": "src/fraction.cpp",
+        "name": "",
+        "label": "src/fraction.cpp",
+        "start_line": 0,
+        "end_line": 0,
+        "covered": 32,
+        "total": 63,
+        "percent": 50.79,
+        "uncovered": [
+          {
+            "file": "src/fraction.cpp",
+            "lines": [
+              32,
+              33,
+              36,
+              37,
+              40,
+              41,
+              44,
+              45,
+              46,
+              48,
+              51,
+              52,
+              55,
+              56,
+              59,
+              60,
+              63,
+              64,
+              87,
+              88,
+              90,
+              92,
+              93,
+              94,
+              95,
+              96,
+              98,
+              99,
+              100,
+              102,
+              104
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "file",
+        "file": "src/number_utils.cpp",
+        "name": "",
+        "label": "src/number_utils.cpp",
+        "start_line": 0,
+        "end_line": 0,
+        "covered": 43,
+        "total": 46,
+        "percent": 93.48,
+        "uncovered": [
+          {
+            "file": "src/number_utils.cpp",
+            "lines": [
+              34,
+              35,
+              67
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "file",
+        "file": "src/statistics.cpp",
+        "name": "",
+        "label": "src/statistics.cpp",
+        "start_line": 0,
+        "end_line": 0,
+        "covered": 31,
+        "total": 31,
+        "percent": 100.0,
+        "uncovered": []
+      }
+    ],
+    "files": [
+      {
+        "file": "include/mathlib/fraction.hpp",
+        "covered": 2,
+        "total": 2,
+        "lines": {
+          "17": 5,
+          "18": 5
+        },
+        "percent": 100.0
+      },
+      {
+        "file": "src/fraction.cpp",
+        "covered": 32,
+        "total": 63,
+        "lines": {
+          "12": 24,
+          "13": 24,
+          "14": 24,
+          "15": 4,
+          "17": 20,
+          "18": 20,
+          "32": 0,
+          "33": 0,
+          "36": 0,
+          "37": 0,
+          "51": 0,
+          "52": 0,
+          "40": 0,
+          "41": 0,
+          "44": 0,
+          "45": 0,
+          "46": 0,
+          "48": 0,
+          "55": 0,
+          "56": 0,
+          "59": 0,
+          "60": 0,
+          "63": 0,
+          "64": 0,
+          "67": 5,
+          "68": 5,
+          "71": 5,
+          "72": 5,
+          "73": 2,
+          "75": 3,
+          "78": 6,
+          "79": 6,
+          "80": 1,
+          "82": 5,
+          "84": 5,
+          "85": 5,
+          "86": 5,
+          "87": 0,
+          "88": 0,
+          "90": 0,
+          "92": 0,
+          "93": 0,
+          "94": 0,
+          "95": 0,
+          "96": 0,
+          "98": 0,
+          "99": 0,
+          "100": 0,
+          "102": 0,
+          "103": 5,
+          "104": 0,
+          "105": 5,
+          "106": 5,
+          "107": 5,
+          "20": 20,
+          "21": 20,
+          "22": 4,
+          "23": 4,
+          "25": 20,
+          "26": 20,
+          "27": 4,
+          "28": 4,
+          "30": 20
+        },
+        "percent": 50.79
+      },
+      {
+        "file": "src/number_utils.cpp",
+        "covered": 43,
+        "total": 46,
+        "lines": {
+          "10": 30,
+          "11": 30,
+          "12": 30,
+          "13": 89,
+          "14": 59,
+          "15": 59,
+          "16": 59,
+          "18": 30,
+          "21": 6,
+          "22": 6,
+          "23": 2,
+          "25": 4,
+          "26": 4,
+          "29": 6,
+          "30": 6,
+          "31": 3,
+          "32": 3,
+          "33": 1,
+          "34": 0,
+          "35": 0,
+          "38": 1,
+          "41": 6,
+          "42": 6,
+          "43": 2,
+          "45": 4,
+          "46": 21,
+          "47": 17,
+          "49": 4,
+          "52": 6,
+          "53": 6,
+          "54": 6,
+          "55": 3,
+          "57": 9,
+          "58": 12,
+          "59": 6,
+          "60": 6,
+          "63": 3,
+          "64": 2,
+          "66": 3,
+          "67": 0,
+          "69": 6,
+          "70": 6,
+          "71": 3,
+          "73": 3,
+          "74": 2,
+          "75": 1
+        },
+        "percent": 93.48
+      },
+      {
+        "file": "src/statistics.cpp",
+        "covered": 31,
+        "total": 31,
+        "lines": {
+          "22": 18,
+          "23": 18,
+          "24": 12,
+          "25": 33,
+          "26": 21,
+          "28": 12,
+          "31": 6,
+          "32": 6,
+          "33": 4,
+          "34": 4,
+          "35": 4,
+          "36": 1,
+          "38": 3,
+          "41": 12,
+          "42": 12,
+          "43": 8,
+          "44": 22,
+          "45": 14,
+          "47": 8,
+          "50": 6,
+          "51": 6,
+          "54": 6,
+          "55": 6,
+          "56": 4,
+          "59": 6,
+          "60": 6,
+          "61": 4,
+          "14": 36,
+          "15": 36,
+          "16": 12,
+          "18": 24
+        },
+        "percent": 100.0
+      }
+    ]
+  },
+  "history": [
+    {
+      "round": 1,
+      "label": "first version",
+      "build_ok": true,
+      "tests": 102,
+      "passed": 102,
+      "pass_rate": 100.0,
+      "coverage": 76.06
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# ------------------------------------------------------------------
+# File:    requirements-dev.txt
+# Project: AI Unit Test Generator
+# Purpose: Extra packages for running the backend tests.
+# ------------------------------------------------------------------
+-r requirements.txt
+# pytest 9.2 stopped with an internal error (NodeId._str_cache) on Windows here.
+pytest>=8.0,<9

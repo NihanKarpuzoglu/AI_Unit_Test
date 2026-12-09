@@ -1,0 +1,193 @@
+"""
+File:    backend/tests/test_backend.py
+Project: AI Unit Test Generator
+Purpose: Automated tests of the backend: C/C++ symbol parsing, git
+         differences, target resolution, the build/run/coverage engine and
+         complete generation jobs through every connector type (against a
+         fake AI server).  Run from the project root:  python -m pytest backend/tests
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+# Saved connector settings go to a throw-away file, never the user's real one.
+os.environ["AIUTG_SETTINGS_FILE"] = str(Path(tempfile.mkdtemp()) / "model_settings.json")
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app import config, providers, settings_store  # noqa: E402
+from app.core import cpp_parser, git_service  # noqa: E402
+from app.core.generator import manager  # noqa: E402
+from app.core.project import SourceView, search  # noqa: E402
+from app.core.targets import Target, resolve  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).parent))
+import fake_ai_server  # noqa: E402
+
+PORT = 18765
+
+
+@pytest.fixture(scope="session")
+def sample(tmp_path_factory) -> str:
+    dest = tmp_path_factory.mktemp("sample")
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "create_sample_project.py"), str(dest)], check=True)
+    config.ensure_dirs()
+    return str(dest)
+
+
+@pytest.fixture(scope="session")
+def fake_ai():
+    server = fake_ai_server.serve(PORT)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{PORT}"
+    server.shutdown()
+
+
+def wait(job, seconds: float = 180):
+    end = time.time() + seconds
+    while (job.status == "running" or job.busy) and time.time() < end:
+        time.sleep(0.2)
+    return job.snapshot()
+
+
+def test_parser_reports_qualified_names():
+    code = "namespace A { class B { public: int C(int x); }; }\nint A::B::C(int x) { return x; }\n"
+    names = [(s.kind, s.display, s.is_definition) for s in cpp_parser.flatten(cpp_parser.parse_symbols(code))]
+    assert ("class", "A::B", True) in names
+    assert ("function", "A::B::C()", False) in names
+    assert ("function", "A::B::C()", True) in names
+
+
+def test_search_finds_files_classes_and_functions(sample):
+    view = SourceView(sample)
+    assert any(f["path"] == "src/string_utils.cpp" for f in search(view, "string")["files"])
+    assert any(s["qualified_name"] == "bank::Account" for s in search(view, "account")["symbols"])
+    assert any(s["display"] == "util::split()" for s in search(view, "split")["symbols"])
+
+
+def test_git_diff_defaults_to_previous_commit(sample):
+    commits = git_service.commits(sample, "main")
+    assert len(commits) == 4
+    base = git_service.resolve_base(sample, commits[0]["hash"], None)
+    assert base == commits[1]["hash"]
+    changed = {f["path"] for f in git_service.changed_files(sample, base, commits[0]["hash"])}
+    assert changed == {"include/math_utils.h", "src/math_utils.c"}
+    multi = {f["path"] for f in git_service.changed_files(sample, commits[3]["hash"], commits[0]["hash"])}
+    assert "src/string_utils.cpp" in multi and "src/account.cpp" in multi
+
+
+def test_header_declaration_resolves_to_definition(sample):
+    view = SourceView(sample)
+    target = Target("function", "include/math_utils.h", "gcd", 12, 12)
+    regions = resolve(view, [target])[0].regions
+    assert any(f == "src/math_utils.c" and b > a for f, a, b in regions)
+
+
+def test_demo_job_meets_default_goals_and_saves(sample, tmp_path):
+    job = manager.start({"project_root": sample, "provider": "demo", "pass_goal": "", "coverage_goal": None,
+                         "targets": [{"kind": "file", "file": "src/math_utils.c"}]})
+    snap = wait(job)
+    assert snap["status"] == "done", snap["error"]
+    assert snap["goals"] == {"pass_goal": 100.0, "coverage_goal": 85.0, "pass_met": True,
+                             "coverage_met": True, "met": True}
+    # Requirement 54: edits are run again and change the result.
+    edited = {n: c + "\nTEST(Manual, Fails) { EXPECT_EQ(1, 2); }\n" for n, c in snap["files"].items()}
+    manager.rerun(job, edited)
+    snap = wait(job)
+    assert snap["result"]["tests"]["failed"] == 1 and not snap["goals"]["met"]
+    saved = manager.confirm(job, str(tmp_path / "out"), edited, False)
+    assert saved["saved"] and (tmp_path / "out" / "test_math_utils.cpp").read_text().endswith("EXPECT_EQ(1, 2); }\n")
+    assert manager.confirm(job, str(tmp_path / "out"), edited, False)["conflicts"]
+
+
+def test_per_test_coverage_and_target_source(sample):
+    job = manager.start({"project_root": sample, "provider": "demo",
+                         "targets": [{"kind": "file", "file": "src/math_utils.c"}]})
+    snap = wait(job)
+    assert snap["status"] == "done", snap["error"]
+    cov, cases = snap["result"]["coverage"], snap["result"]["tests"]["cases"]
+    assert cov["per_test_complete"] is True
+    files = {f["file"]: f for f in cov["files"]}
+    assert "src/math_utils.c" in files and "gcd" in files["src/math_utils.c"]["source"]
+    covered_overall = {(f, int(n)) for f, e in files.items() for n, c in e["lines"].items() if c > 0}
+    per_test = {(f, n) for c in cases for f, ls in c["covers"].items() for n in ls}
+    # Every line a single test covers is a covered target line, and together
+    # the tests cover exactly what the full run covers.
+    assert per_test == covered_overall
+    assert all(c["covers"] for c in cases if c["status"] == "passed")
+    assert len({tuple(sorted((f, tuple(ls)) for f, ls in c["covers"].items())) for c in cases}) > 1
+
+
+def test_unreachable_goal_returns_current_result_with_notice(sample):
+    job = manager.start({"project_root": sample, "provider": "demo", "max_rounds": 2, "mode": "diff",
+                         "target_commit": git_service.commits(sample, "main")[1]["hash"],
+                         "targets": [{"kind": "function", "file": "src/account.cpp",
+                                      "name": "bank::Account::transferTo", "start_line": 36, "end_line": 45}]})
+    snap = wait(job)
+    assert snap["status"] == "done" and not snap["goals_met"]
+    assert "coverage is" in snap["info"] and snap["files"]
+
+
+@pytest.mark.parametrize("provider_id", ["ollama", "open-models", "openai", "anthropic"])
+def test_repair_loop_through_each_connector(sample, fake_ai, provider_id):
+    provider = providers.get(provider_id)
+    base = fake_ai + ("/v1" if provider_id == "openai" else "")
+    provider.configure(api_key="test-key", base_url=base)
+    model = "qwen3.8:27b" if provider_id in ("ollama", "open-models") else "fake-model"
+    job = manager.start({"project_root": sample, "provider": provider_id, "model": model,
+                         "targets": [{"kind": "function", "file": "include/math_utils.h", "name": "gcd",
+                                      "start_line": 12, "end_line": 12}]})
+    snap = wait(job)
+    assert snap["status"] == "done", snap["error"]
+    # Round 1 has a compile error, round 2 a wrong expectation, round 3 is right.
+    assert [h["build_ok"] for h in snap["history"]] == [False, True, True]
+    assert snap["history"][1]["pass_rate"] < 100 and snap["goals_met"]
+    assert snap["result"]["coverage"]["percent"] == 100.0
+
+
+def test_open_model_catalog_has_ten_models(fake_ai):
+    provider = providers.get("open-models")
+    provider.configure(base_url=fake_ai)
+    models = provider.list_models()
+    assert len(models) == 10
+    installed = {m.id for m in models if m.meta["installed"]}
+    assert installed == {"qwen3.8:27b", "laguna-xs-2.1"}
+
+
+def test_saved_connection_survives_restart_and_disconnect(fake_ai):
+    from app.providers.anthropic_provider import AnthropicProvider
+
+    settings_store.forget("anthropic")
+    fresh = AnthropicProvider()
+    fresh.load_saved()
+    assert not fresh.status()[0]  # nothing is connected after installation
+
+    with pytest.raises(providers.ProviderError, match="rejected"):
+        fresh.connect(api_key="wrong-key", base_url=fake_ai)
+    assert not fresh.api_key and settings_store.load("anthropic") == {}  # bad keys are not saved
+
+    fresh.connect(api_key="test-key", base_url=fake_ai)
+    raw = settings_store.settings_file().read_text(encoding="utf-8")
+    if os.name == "nt":
+        assert "test-key" not in raw  # encrypted for the Windows account
+    assert json.loads(raw)["providers"]["anthropic"]["base_url"] == fake_ai
+
+    reopened = AnthropicProvider()  # the next start of the app
+    reopened.load_saved()
+    assert reopened.status()[0] and reopened.key_source == "saved" and reopened.base_url == fake_ai
+    assert [m.id for m in reopened.list_models()] == ["fake-model"]
+
+    reopened.disconnect()
+    again = AnthropicProvider()
+    again.load_saved()
+    assert not again.api_key and again.base_url == "https://api.anthropic.com"

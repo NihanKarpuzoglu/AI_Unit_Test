@@ -1,0 +1,18 @@
+{
+  "_file": "backend/model_catalog.json",
+  "_project": "AI Unit Test Generator",
+  "_purpose": "The ten open-source (open-weight) models shipped out of the box for unit test generation. Chosen in November 2026 from the newest releases by their coding benchmark results; all are served through Ollama. 'local' models are downloaded to your machine, 'cloud' models are open-weight models too large for a PC that Ollama hosts (needs 'ollama signin'). Edit this file to change the list; restart the app afterwards.",
+  "_reviewed": "2026-11-15",
+  "models": [
+    {"id": "kimi-k3.1-pro:cloud", "label": "Kimi K3.1 Pro", "maker": "Moonshot AI", "released": "2026-10", "runs": "cloud", "size": "3T-class", "license": "Kimi license (custom)", "hf": "moonshotai", "note": "Newest and strongest open-weight coding model."},
+    {"id": "deepseek-v4.1-flash:cloud", "label": "DeepSeek V4.1 Flash", "maker": "DeepSeek", "released": "2026-09", "runs": "cloud", "size": "552B", "license": "MIT", "hf": "deepseek-ai/DeepSeek-V4.1-Flash-1017", "note": "Best MIT-licensed coder; fast and cheap."},
+    {"id": "glm-5.3:cloud", "label": "GLM-5.3", "maker": "Z.ai", "released": "2026-09", "runs": "cloud", "size": "753B", "license": "GLM-5.3 license (custom)", "hf": "zai-org/GLM-5.3", "note": "Top scores on repository-scale coding."},
+    {"id": "minimax-m3.1-flash:cloud", "label": "MiniMax M3.1 Flash", "maker": "MiniMax", "released": "2026-10", "runs": "cloud", "size": "428B", "license": "MiniMax Community (custom)", "hf": "MiniMaxAI/MiniMax-M3.1-Flash", "note": "Strong agentic coder with 1M context."},
+    {"id": "deepseek-v4-pro:cloud", "label": "DeepSeek V4 Pro", "maker": "DeepSeek", "released": "2026-06", "runs": "cloud", "size": "1.6T", "license": "MIT", "hf": "deepseek-ai/DeepSeek-V4-Pro", "note": "Largest MIT model; strong single-shot code generation."},
+    {"id": "beam:cloud", "label": "Beam", "maker": "Reflection", "released": "2026-10", "runs": "cloud", "size": "501B", "license": "Apache 2.0", "hf": "", "note": "Best large Apache-2.0 model for coding."},
+    {"id": "qwen3.8-flash-next", "label": "Qwen3.8 Flash Next", "maker": "Alibaba", "released": "2026-09", "runs": "local", "size": "125B, about 105-120 GB", "license": "Qwen Community 1.0", "hf": "Qwen/Qwen3.8-Flash-Next", "note": "Workstation class (128 GB memory)."},
+    {"id": "nemotron-3.5-super:120b", "label": "Nemotron 3.5 Super 120B", "maker": "NVIDIA", "released": "2026-10", "runs": "local", "size": "120B, about 80-90 GB", "license": "OpenMDW 1.1", "hf": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16", "note": "Permissive mid-size model for a large GPU."},
+    {"id": "qwen3.8:27b", "label": "Qwen3.8 27B", "maker": "Alibaba", "released": "2026-08", "runs": "local", "size": "27B, about 18 GB", "license": "Apache 2.0", "hf": "Qwen/Qwen3.8-27B", "note": "Best pick for one 24 GB GPU or a 32 GB Mac."},
+    {"id": "laguna-xs-2.1", "label": "Laguna XS 2.1", "maker": "Laguna", "released": "2026-07", "runs": "local", "size": "33B, about 19 GB", "license": "OpenMDW 1.1", "hf": "", "note": "Coding-focused model for one 24 GB GPU."}
+  ]
+}
