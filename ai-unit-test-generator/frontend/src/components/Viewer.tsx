@@ -4,14 +4,27 @@
  * Purpose: Centre panel. Shows the content of the clicked file with an
  *          outline of its classes and functions (source code based option)
  *          or the base and target commit side by side with the differences
- *          highlighted (difference based option).
+ *          highlighted (difference based option). The border between the
+ *          code and the outline, and between the base and target halves,
+ *          can be dragged.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Check, FileSearch, Plus } from "lucide-react";
 import { api, type FileData } from "../api";
 import type { DiffFile, DiffResult, DiffRow, SymbolNode, Target } from "../types";
 import { fileTarget, symbolToTarget, targetKey } from "../types";
+import { Splitter, useColumns, type Measure, type SplitterProps } from "./Splitter";
 import { Code, KindIcon } from "./ui";
+
+/** Width of a line number column of the difference view (matches .diff col.c-no). */
+const NO_WIDTH = 46;
+/** Share of the width the base (left) half of the difference view takes. */
+const leftShare = (sizes: number[] | null) => (sizes ? sizes[0] / (sizes[0] + sizes[1]) : 0.5);
+/** Widths of the base and target halves (line numbers included). */
+const measureDiff: Measure = (el, sizes) => {
+  const w = el.clientWidth, f = leftShare(sizes);
+  return [w * f, w * (1 - f)];
+};
 
 interface Props {
   root: string;
@@ -54,7 +67,9 @@ function Outline({ symbols, file, p, depth = 0 }: { symbols: SymbolNode[]; file:
   );
 }
 
-function DiffTable({ rows, line, lineTick }: { rows: DiffRow[]; line?: number; lineTick: number }) {
+function DiffTable({ rows, line, lineTick, share, inner, splitter }: {
+  rows: DiffRow[]; line?: number; lineTick: number; share: number; inner: RefObject<HTMLDivElement>; splitter: SplitterProps;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -63,10 +78,28 @@ function DiffTable({ rows, line, lineTick }: { rows: DiffRow[]; line?: number; l
     if (target) (target as HTMLElement).scrollIntoView({ block: line ? "start" : "center" });
     else el.scrollTop = 0;
   }, [rows, line, lineTick]);
+  // Code column widths in px: Chrome treats calc(% - px) on table columns as
+  // "auto" (an even split), so the table's width is measured instead.
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    setWidth(el.clientWidth);   // before the first paint: no flash of an even split
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [inner]);
+  const left = width ? Math.max(0, Math.round(share * width) - NO_WIDTH) : 0;
+  const right = width ? Math.max(0, width - 2 * NO_WIDTH - left) : 0;
   return (
     <div className="diff" ref={ref}>
+      <div className="diff-inner" ref={inner}>
+      <Splitter {...splitter} className="diff-split" style={{ left: `${share * 100}%` }} />
       <table>
-        <colgroup><col className="c-no" /><col className="c-code" /><col className="c-no" /><col className="c-code" /></colgroup>
+        <colgroup>
+          <col className="c-no" /><col style={width ? { width: left } : undefined} />
+          <col className="c-no" /><col style={width ? { width: right } : undefined} />
+        </colgroup>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className={`d-${r.t}`} data-rn={r.rn ?? undefined}>
@@ -78,6 +111,7 @@ function DiffTable({ rows, line, lineTick }: { rows: DiffRow[]; line?: number; l
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -87,6 +121,9 @@ export default function Viewer(p: Props) {
   const [rows, setRows] = useState<DiffRow[] | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const outlineCols = useColumns("outline", [200, 140]);          // code | classes and functions
+  const diffCols = useColumns("diff", [140, 140], measureDiff);   // base | target
+  const share = leftShare(diffCols.sizes);
   const diffFile: DiffFile | undefined = p.mode === "diff" ? p.diff?.files.find((f) => f.path === p.path) : undefined;
 
   useEffect(() => {
@@ -133,20 +170,24 @@ export default function Viewer(p: Props) {
         )}
       </header>
       {p.mode === "diff" && p.diff && (
-        <div className="diff-head">
+        <div className="diff-head" style={{ gridTemplateColumns: `${share}fr ${1 - share}fr` }}>
           <div><span className="tag base">Base</span> <code>{p.diff.base_is_empty ? "(empty)" : p.diff.base.slice(0, 10)}</code>{p.diff.base_is_default && <span className="muted"> previous commit</span>}</div>
           <div><span className="tag target">Target</span> <code>{p.diff.target.slice(0, 10)}</code></div>
         </div>
       )}
-      <div className="viewer-body">
+      <div className={`viewer-body ${symbols.length > 0 ? "with-outline" : ""}`} ref={outlineCols.ref}
+        style={symbols.length > 0 ? outlineCols.gridStyle("1px") : undefined}>
         <div className="viewer-main">
           {loading && <div className="empty">Loading…</div>}
           {error && <div className="notice error">{error}</div>}
           {p.mode === "source" && file && (file.binary
             ? <div className="empty">This file is binary or too large to show.</div>
             : <Code value={file.content ?? ""} dark={p.dark} line={p.line} lineTick={p.lineTick} />)}
-          {p.mode === "diff" && rows && <DiffTable rows={rows} line={p.line} lineTick={p.lineTick} />}
+          {p.mode === "diff" && rows && (
+            <DiffTable rows={rows} line={p.line} lineTick={p.lineTick} share={share} inner={diffCols.ref} splitter={diffCols.splitter(0)} />
+          )}
         </div>
+        {symbols.length > 0 && <Splitter {...outlineCols.splitter(0)} className="line-split" />}
         {symbols.length > 0 && (
           <aside className="outline">
             <div className="group-label">{p.mode === "diff" ? "Changed classes and functions" : "Classes and functions"}</div>

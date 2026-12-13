@@ -4,9 +4,12 @@
  * Purpose: Left panel. Shows all project files (source code based option)
  *          or the files that differ between the commits (difference based
  *          option), a search bar for source files, classes and functions,
- *          and "+" buttons that add items to the target list.
+ *          "+" buttons that add items to the target list, and a checkbox
+ *          that adds (or removes) all source files of the list at once.
+ *          Test files the engine detected are tagged "test" and left out of
+ *          that checkbox (they can still be added one by one).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, File, Folder, FolderOpen, Plus, Check, Search, X } from "lucide-react";
 import { api, type SearchResult } from "../api";
 import type { DiffResult, SymbolNode, Target, TreeNode } from "../types";
@@ -40,6 +43,40 @@ function AddButton({ target, keys, onAdd, onRemove }: { target: Target; keys: Se
   );
 }
 
+/** Checkbox that puts all given source files into the target list, or takes
+ *  them out again. Ticked when all are in the list, half-ticked when some are.
+ *  ``tests`` = how many test files were left out of ``files``. */
+function SelectAll({ files, tests, label, title, p }: { files: string[]; tests: number; label: string; title: string; p: Props }) {
+  const box = useRef<HTMLInputElement>(null);
+  const added = files.filter((f) => p.targetKeys.has(targetKey(fileTarget(f)))).length;
+  const all = files.length > 0 && added === files.length;
+  useEffect(() => { if (box.current) box.current.indeterminate = added > 0 && !all; }, [added, all]);
+  const left = tests === 1 ? "1 test file is left out" : `${tests} test files are left out`;
+  return (
+    <label className="check select-all" title={tests ? `${title} ${left}.` : title}>
+      <input ref={box} type="checkbox" checked={all} disabled={files.length === 0}
+        onChange={(e) => { const ts = files.map(fileTarget); e.target.checked ? p.onAdd(ts) : p.onRemove(ts); }} />
+      <span className="grow">
+        {label}
+        {tests > 0 && <span className="muted small block">{tests === 1 ? "1 test file left out" : `${tests} test files left out`}</span>}
+      </span>
+      <span className="count">{added > 0 && !all ? `${added} / ${files.length}` : files.length}</span>
+    </label>
+  );
+}
+
+/** Source files (.cpp .hpp .c .h) of the project tree, split into the
+ *  project's own test files and the rest. */
+function sourceFiles(node: TreeNode | null, out = { code: [] as string[], tests: [] as string[] }) {
+  if (!node) return out;
+  if (node.type === "file") { if (node.source) (node.test ? out.tests : out.code).push(node.path); }
+  else node.children?.forEach((c) => sourceFiles(c, out));
+  return out;
+}
+
+/** Small tag on test files: why "Select all" leaves them out. */
+const TestTag = () => <span className="badge test-tag" title="Test file - left out of the select-all checkbox">test</span>;
+
 function FileTree({ node, depth, open, toggle, p }: { node: TreeNode; depth: number; open: Set<string>; toggle: (path: string) => void; p: Props }) {
   if (node.type === "dir") {
     const isOpen = depth === 0 || open.has(node.path);
@@ -65,6 +102,7 @@ function FileTree({ node, depth, open, toggle, p }: { node: TreeNode; depth: num
     >
       {node.source ? <KindIcon kind="file" /> : <File size={14} />}
       <span className="grow ellipsis">{node.name}</span>
+      {node.test && <TestTag />}
       {node.source && <AddButton target={fileTarget(node.path)} keys={p.targetKeys} onAdd={p.onAdd} onRemove={p.onRemove} />}
     </div>
   );
@@ -124,8 +162,11 @@ export default function Explorer(p: Props) {
   const toggle = (path: string) => setOpen((s) => { const n = new Set(s); n.has(path) ? n.delete(path) : n.add(path); return n; });
   const toggleDiff = (path: string) => setOpenDiff((s) => { const n = new Set(s); n.has(path) ? n.delete(path) : n.add(path); return n; });
 
-  const diffSources = useMemo(() => (p.diff?.files ?? []).filter((f) => f.source && f.status !== "D"), [p.diff]);
-  const allAdded = diffSources.length > 0 && diffSources.every((f) => p.targetKeys.has(targetKey(fileTarget(f.path))));
+  const diffSources = useMemo(() => {
+    const files = (p.diff?.files ?? []).filter((f) => f.source && f.status !== "D");
+    return { code: files.filter((f) => !f.test).map((f) => f.path), tests: files.filter((f) => f.test).length };
+  }, [p.diff]);
+  const treeSources = useMemo(() => sourceFiles(p.tree), [p.tree]);
 
   return (
     <section className="panel explorer">
@@ -172,16 +213,19 @@ export default function Explorer(p: Props) {
         ) : p.loading ? (
           <div className="empty">Loading…</div>
         ) : p.mode === "source" ? (
-          p.tree ? <FileTree node={p.tree} depth={0} open={open} toggle={toggle} p={p} /> : <div className="empty">Choose a project folder to see its files.</div>
+          p.tree ? (
+            <>
+              <SelectAll files={treeSources.code} tests={treeSources.tests.length} label="Select all source files" p={p}
+                title="Adds every source file of the project (.cpp, .hpp, .c, .h) except test files to the target list. Untick to remove them again." />
+              <FileTree node={p.tree} depth={0} open={open} toggle={toggle} p={p} />
+            </>
+          ) : <div className="empty">Choose a project folder to see its files.</div>
         ) : !p.diff ? (
           <div className="empty">Choose a target commit to see the differences.</div>
         ) : (
           <>
-            <label className="check all-diff" title="Adds every changed source file (.cpp, .hpp, .c, .h) to the target list">
-              <input type="checkbox" checked={allAdded} disabled={diffSources.length === 0}
-                onChange={(e) => { const ts = diffSources.map((f) => fileTarget(f.path)); e.target.checked ? p.onAdd(ts) : p.onRemove(ts); }} />
-              Add all differences to the target list
-            </label>
+            <SelectAll files={diffSources.code} tests={diffSources.tests} label="Add all differences to the target list" p={p}
+              title="Adds every changed source file (.cpp, .hpp, .c, .h) except test files to the target list. Untick to remove them again." />
             {p.diff.files.length === 0 && <div className="empty">No differences between these commits.</div>}
             {p.diff.files.map((f) => {
               const name = f.path.split("/").pop()!;
@@ -194,6 +238,7 @@ export default function Explorer(p: Props) {
                       : <span className="chev" />}
                     <span className={`status s-${f.status}`}>{f.status}</span>
                     <span className="grow ellipsis">{name} <span className="muted">{f.path.slice(0, -name.length)}</span></span>
+                    {f.test && <TestTag />}
                     <span className="delta"><b className="plus">+{f.additions}</b> <b className="minus">−{f.deletions}</b></span>
                     {f.source && f.status !== "D" && <AddButton target={fileTarget(f.path)} keys={p.targetKeys} onAdd={p.onAdd} onRemove={p.onRemove} />}
                   </div>

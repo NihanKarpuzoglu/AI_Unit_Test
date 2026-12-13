@@ -18,6 +18,7 @@ export interface TreeNode {
   path: string;
   type: "dir" | "file";
   source?: boolean;
+  test?: boolean;             // a test file of the project (left out of "Select all source files")
   children?: TreeNode[];
 }
 
@@ -60,6 +61,7 @@ export interface DiffFile {
   additions: number;
   deletions: number;
   source: boolean;
+  test: boolean;              // a test file (left out of "Add all differences")
   symbols: SymbolNode[];
 }
 

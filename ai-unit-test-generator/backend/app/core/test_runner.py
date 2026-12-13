@@ -38,13 +38,14 @@ from typing import Callable
 from .. import config
 from . import cpp_parser, gtest_setup
 from .process import NO_WINDOW
-from .project import SourceView
+from .project import SourceView, is_test_path, is_test_text
 from .targets import ResolvedTarget
 
 Log = Callable[[str], None]
-_TEST_DIR_NAMES = {"test", "tests", "unittest", "unittests", "unit_tests", "gtest", "googletest",
-                   "benchmark", "benchmarks", "example", "examples", "third_party", "3rdparty",
-                   "external", "vendor", "fuzz"}
+# Folders besides the test folders (project.TEST_DIR_NAMES) whose code is not
+# built with the project: other programs, examples and bundled libraries.
+_SKIPPED_DIR_NAMES = {"benchmark", "benchmarks", "example", "examples", "third_party", "3rdparty",
+                      "external", "vendor", "fuzz"}
 # Limits for measuring the coverage of every test on its own.
 _PER_TEST_MAX_TESTS = 500
 _PER_TEST_BUDGET_SECONDS = 240.0
@@ -141,10 +142,8 @@ class Workspace:
             if rel in target_files:
                 sources.append(rel)
                 continue
-            parts = [p.lower() for p in rel.split("/")]
-            name = parts[-1]
-            if set(parts[:-1]) & _TEST_DIR_NAMES or name.startswith("test_") \
-                    or re.search(r"(_test|_tests|_unittest)\.(c|cpp)$", name):
+            # The project's own tests (same rules as "Select all source files").
+            if set(p.lower() for p in rel.split("/")[:-1]) & _SKIPPED_DIR_NAMES or is_test_path(rel):
                 continue
             if any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(rel, pat.rstrip("/") + "/*")
                    for pat in self.settings.exclude):
@@ -154,7 +153,7 @@ class Workspace:
             text = self.view.read(rel)
             if text is None:
                 continue
-            if cpp_parser.has_main(text) or "gtest/gtest.h" in text or "catch2/" in text:
+            if cpp_parser.has_main(text) or is_test_text(text):
                 continue
             sources.append(rel)
         return sources

@@ -11,7 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from ..core import cpp_parser, git_service
-from ..core.project import SourceView, is_source
+from ..core.project import SourceView, is_source, is_test_path, is_test_text
 from . import errors
 
 router = APIRouter(prefix="/api/git", tags=["git"])
@@ -63,10 +63,12 @@ def diff(root: str, target: str, base: str = ""):
         files = git_service.changed_files(repo, base_rev, target_rev)
         for f in files:
             f["source"] = is_source(f["path"])
+            f["test"] = False
             f["symbols"] = []
             if f["source"] and f["status"] != "D":
-                rows = git_service.side_by_side(git_service.show(repo, base_rev, f["old_path"]),
-                                                view.read(f["path"]))
+                text = view.read(f["path"])
+                f["test"] = is_test_path(f["path"]) or (text is not None and is_test_text(text))
+                rows = git_service.side_by_side(git_service.show(repo, base_rev, f["old_path"]), text)
                 f["symbols"] = _mark_changed(view.symbols(f["path"]), set(rows["changed_new_lines"]))
         return {"base": base_rev, "target": target_rev, "base_is_default": not base,
                 "base_is_empty": base_rev == git_service.EMPTY_TREE, "files": files}

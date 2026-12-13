@@ -26,6 +26,14 @@ React 18 + TypeScript + Vite 5, CodeMirror (`@uiw/react-codemirror`, `@codemirro
 - `src/components/`: one panel or page per file. Shared small widgets are in `ui.tsx`. The in-app user guide is
   `UserGuide.tsx`. Update it along with README.md when user-visible behaviour changes.
 - Small preferences (model choice, settings) persist in `localStorage`. pywebview keeps it between starts.
+- **Columns are resizable on every page** (`components/Splitter.tsx`). A new column layout gets a `<Splitter>` at each
+  column border and a `useColumns(name, minWidths)` hook. In a CSS grid the splitter is its own track between the
+  columns (`col 10px col ...`, no column `gap`), because `gridColumns` reads every other track. Dragging changes only
+  the two neighbouring columns.
+- Column widths are kept **in memory only**, by the user's choice: they survive page jumps but not a restart, and
+  `forgetColumnWidths()` resets them when another project is opened. Don't move them to `localStorage`.
+- Don't use `calc(% ± px)` for table column widths: Chrome treats it as `auto`. The diff table measures its width
+  with a ResizeObserver and sets px widths instead.
 
 ## Build — `dist/` is committed
 

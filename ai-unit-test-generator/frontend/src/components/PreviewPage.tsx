@@ -6,7 +6,7 @@
  *          highlights the lines it covers), the pass/fail and coverage
  *          results, the "Run & take coverage" button for re-running edited
  *          tests, the output folder chooser and the "Confirm" button that
- *          saves the tests.
+ *          saves the tests. The borders between the columns can be dragged.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -15,9 +15,14 @@ import {
 import { api } from "../api";
 import type { JobState, TestCase } from "../types";
 import CoverageView, { firstCovered, ranges, type CoverageJump } from "./CoverageView";
+import { Splitter, useColumns, useMediaQuery } from "./Splitter";
 import { Code, KindIcon, Meter, Modal } from "./ui";
 
 type Tab = "tests" | "coverage" | "build" | "history";
+
+/** Must match the @media rule for .preview-main in styles.css: below it the
+ *  target code moves under the test editor and the results. */
+const NARROW = "(max-width: 1600px)";
 
 export default function PreviewPage(props: {
   job: JobState; log: JobState["log"]; dark: boolean; onBack: () => void; onRerunStarted: (job: JobState) => void;
@@ -37,6 +42,12 @@ export default function PreviewPage(props: {
   const [onlyFailed, setOnlyFailed] = useState(false);
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
   const [covJump, setCovJump] = useState<CoverageJump | null>(null);
+  // Column widths: test editor | target code | results, or (narrow window)
+  // test editor | results with the target code below them.
+  const narrow = useMediaQuery(NARROW);
+  const wideCols = useColumns("preview", [260, 260, 300]);
+  const narrowCols = useColumns("preview-narrow", [300, 320]);
+  const cols = narrow ? narrowCols : wideCols;
 
   // Take over the files of a finished run (the engine stores what was run).
   useEffect(() => { if (!job.busy && job.files) setFiles(job.files); }, [job.busy, job.history.length]);
@@ -120,7 +131,7 @@ export default function PreviewPage(props: {
         </div>
       </div>
 
-      <div className="preview-main">
+      <div className="preview-main" ref={cols.ref} style={cols.gridStyle("10px")}>
         <section className="panel editor">
           <header className="panel-head tabs-head">
             {Object.keys(files).map((name) => (
@@ -139,9 +150,11 @@ export default function PreviewPage(props: {
           </div>
           <div className="editor-foot muted small">You can edit the tests here. Press "Run &amp; take coverage" to build and measure your edits.</div>
         </section>
+        <Splitter {...cols.splitter(0)} className="split-1" />
 
         <CoverageView files={result.coverage.files} selected={selected} jump={covJump} dark={props.dark}
           perTestComplete={result.coverage.per_test_complete !== false} onClear={() => setSelectedCase(null)} />
+        {!narrow && <Splitter {...wideCols.splitter(1)} className="split-2" />}
 
         <section className="panel results">
           <header className="panel-head tabs-head">

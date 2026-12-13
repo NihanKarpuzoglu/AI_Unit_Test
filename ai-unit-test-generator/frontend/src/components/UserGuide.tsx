@@ -21,6 +21,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <li><b>Preview</b> - read and edit the tests, run them again, then <i>Confirm</i> to save.</li>
         </ol>
         <p>There are two ways to pick what to test: the <b>source code based</b> option works on the files as they are on disk; the <b>difference based</b> option works on what changed between git commits.</p>
+        <p><b>Moving between steps:</b> the four step names at the top are buttons. Click one to go back to that step - for example from the preview to the <b>Target list</b>, and then to <b>Preview</b> again without generating anew. <b>Generate</b> shows the progress and log of the last generation. A step you have not reached yet is greyed out.</p>
+        <p><b>Column widths:</b> on every page you can drag the border between two columns (the mouse pointer turns into a ↔ arrow) to make one column wider and its neighbour narrower. This also works between the code and its outline, and between the base and target halves of the difference view. Double-click a border to restore the default widths. Your widths are kept while you move between steps; restarting the tool or opening another project starts again with the default widths.</p>
       </>
     ),
   },
@@ -44,6 +46,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <li>next to a source file in the file list, or <b>Add file to targets</b> above the code - the whole file;</li>
           <li>next to a class or a function in the outline - only that class or function.</li>
         </ul>
+        <p>To test the whole project, tick <b>Select all source files</b> at the top of the file list: every source file goes into the target list. Untick it to take them out again. The box is half-ticked when only some source files are in the list; the number next to it shows how many.</p>
+        <p>The project's own <b>test files are left out</b> of this checkbox - you want tests for your code, not for your tests. They are detected automatically and tagged <span className="badge">test</span> in the list: files in a test folder (<code>test</code>, <code>tests</code>, <code>unittests</code>, …), files named like <code>test_foo.cpp</code>, <code>foo_test.cpp</code> or <code>FooTest.cpp</code>, and files that include a test framework such as GoogleTest or Catch2. You can still add a test file by hand with its + button.</p>
         <p>The <b>search bar</b> finds source files, classes and functions by name anywhere in the project. Results have the same + buttons. A ✓ means the item is already in the list; click it to remove the item.</p>
       </>
     ),
@@ -59,7 +63,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <li><b>Base commit</b> - an older commit of the branch to compare with. Leave it on <i>Previous commit (default)</i> to test the changes of one commit, or pick an older one to cover several commits at once.</li>
         </ul>
         <p>The left panel now lists only the <b>files that differ</b>, with their status (A added, M modified, D deleted, R renamed) and the changed classes and functions under each file. Click a file to see the <b>base version on the left and the target version on the right</b>, with changes highlighted.</p>
-        <p>Add changed source files, classes or functions with the + buttons, or tick <b>Add all differences to the target list</b> to add every changed source file. The search bar searches only inside the differences.</p>
+        <p>Add changed source files, classes or functions with the + buttons, or tick <b>Add all differences to the target list</b> to add every changed source file except test files (tagged <span className="badge">test</span>). The search bar searches only inside the differences.</p>
         <p>Tests are built against the code <b>as it is in the target commit</b>, even if another commit is checked out.</p>
       </>
     ),
@@ -111,12 +115,13 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <>
         <p>Press <b>Generate test cases</b>. The tool then:</p>
         <ol>
-          <li>compiles your project with gcov instrumentation (files with <code>main()</code> and existing test folders are left out);</li>
+          <li>compiles your project with gcov instrumentation (files with <code>main()</code> and your project's own test files are left out);</li>
           <li>asks the model for one test file per source unit;</li>
           <li>builds and runs the tests and takes coverage;</li>
           <li>if a goal is missed, sends compiler errors, failing tests and uncovered lines back to the model and repeats.</li>
         </ol>
         <p>The preview opens as soon as both goals are met. If they are still missed after the repair rounds, the preview opens with the <b>current result and a notice</b> telling you what is missing. You can press <b>Cancel</b> at any time.</p>
+        <p>While the tests are generated you can look at other steps with the step names at the top; click <b>Generate</b> to come back. A second generation can start only after the first one has finished. If it finishes while you are on another step, click <b>Preview</b> to open the result.</p>
       </>
     ),
   },

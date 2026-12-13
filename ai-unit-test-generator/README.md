@@ -192,9 +192,16 @@ The full guide is inside the app. In short:
 1. **Choose project folder.** If it contains `.git`, the checkbox **Difference based (git commits)** becomes available.
 2. **Fill the target list** with the **+** buttons (files, classes, functions) or through the search bar.
    - Source code based: all project files are listed; click a file to view it and its classes and functions.
+     The checkbox **Select all source files** at the top of the list adds every source file except the project's
+     own test files (untick it to remove them again). Test files are detected automatically and tagged **test** in
+     the list. A file counts as a test when it is in a test folder (`test`, `tests`, `testing`, `unittest(s)`,
+     `unit_tests`, ...), when its name says so (`test_foo.cpp`, `foo_test.cpp`, `foo-tests.cpp`, `foo.test.cpp`,
+     `foo_unittest.cpp`, `FooTest.cpp`, `TestFoo.cpp`), or when it includes a test framework (GoogleTest, Catch2,
+     doctest, Boost.Test, CppUTest, CppUnit, Qt Test, Unity, cmocka, Criterion). A test file can still be added
+     by hand with its **+** button.
    - Difference based: choose a target commit and optionally an older base commit (default: the previous commit);
      the changed files are listed and shown side by side (base left, target right). The checkbox
-     **Add all differences to the target list** adds every changed source file.
+     **Add all differences to the target list** adds every changed source file except test files.
 3. Set the **pass rate goal** (empty = 100 %) and **coverage goal** (empty = 85 %), choose a model, press
    **Generate test cases**.
 4. On the **preview page** read and edit the tests, press **Run & take coverage** as often as you like,
@@ -204,9 +211,20 @@ The full guide is inside the app. In short:
 
 Confirm writes the test files, a `CMakeLists.txt` that builds them, `TEST_REPORT.md` and `coverage_report.json`.
 
+- **Moving between steps:** the step names at the top (**Project**, **Target list**, **Generate**, **Preview**)
+  are buttons that jump to any step already reached. For example, go from the preview back to the target list and
+  then return to **Preview** without generating again. **Generate** shows the progress and log of the last
+  generation. A new generation can start only when the running one has finished.
+- **Column widths:** on every page, drag the border between two columns (the pointer turns into a ↔ arrow). The
+  column on one side grows by exactly what the column on the other side loses. This also works between the code and
+  its outline, and between the base and target halves of the difference view. Double-click a border to restore the
+  default widths. Widths are kept while you move between steps. Restarting the app or opening another project brings
+  back the default widths.
+
 ### How the generation works
 
-1. The project is compiled once with `--coverage -O0` (files with `main()` and existing test folders are left out).
+1. The project is compiled once with `--coverage -O0` (files with `main()` and the project's own test files, detected
+   as described above, are left out unless they are in the target list).
    In the difference based option the **target commit** is exported and built, not the working tree.
 2. The model writes one test file per source unit (`foo.hpp` + `foo.cpp` -> `test_foo.cpp`).
 3. Tests are built, linked with GoogleTest, run, and `gcov` is read. Then every test is run once more on its

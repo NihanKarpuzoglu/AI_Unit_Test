@@ -105,11 +105,16 @@ h2, h3, p { margin: 0; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
 .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; }
 .steps { display: flex; gap: 4px; list-style: none; margin: 0 0 0 18px; padding: 0; }
-.steps li { display: flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 99px; color: var(--muted); font-weight: 500; }
-.steps li span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-3); }
-.steps li.current { background: var(--accent-soft); color: var(--accent-strong); }
-.steps li.current span { background: var(--accent); color: var(--accent-text); }
-.steps li.done span { background: var(--ok-soft); color: var(--ok); }
+.steps li { display: flex; }
+/* Each step is a button that jumps to that step once it has been reached. */
+.steps button { display: flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border: none; border-radius: 99px; background: none;
+  color: var(--muted); font-weight: 500; cursor: pointer; transition: background 0.12s, color 0.12s; }
+.steps button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+.steps button:disabled { cursor: default; }
+.steps button span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-3); }
+.steps li.current button { background: var(--accent-soft); color: var(--accent-strong); }
+.steps li.current button span { background: var(--accent); color: var(--accent-text); }
+.steps li.done button span { background: var(--ok-soft); color: var(--ok); }
 
 /* ---- buttons and inputs --------------------------------------------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-strong);
@@ -177,8 +182,23 @@ select.input { padding-right: 4px; }
 .check.mode { padding: 6px 11px; border: 1px solid var(--border-strong); border-radius: 8px; font-weight: 550; }
 .check.mode:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
 
+/* ---- resizable columns (components/Splitter.tsx) ----------------------
+   A splitter is its own grid track between two columns (it replaces the
+   column gap). Its default widths here apply until the user drags one;
+   then an inline grid-template-columns takes over. */
+.splitter { position: relative; cursor: col-resize; touch-action: none; outline: none; }
+.splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%);
+  border-radius: 2px; background: transparent; transition: background 0.12s; }
+.splitter:hover::after, .splitter.dragging::after, .splitter:focus-visible::after { background: var(--accent); }
+/* 1px border line (code | outline): a wider invisible grip around it. */
+.splitter.line-split { background: var(--border); z-index: 1; }
+.splitter.line-split::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px; }
+/* Base | target in the difference view: laid over the table's middle line. */
+.splitter.diff-split { position: absolute; top: 0; bottom: 0; width: 9px; transform: translateX(-50%); z-index: 1; }
+body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
+
 /* ---- workspace ------------------------------------------------------ */
-.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(310px, 360px); gap: 10px; padding: 10px; }
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 300px) 10px minmax(0, 1fr) 10px minmax(310px, 360px); padding: 10px; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); min-height: 42px; }
 .panel-head h3 { font-size: 13px; font-weight: 650; }
@@ -203,24 +223,28 @@ select.input { padding-right: 4px; }
 .group-label { padding: 9px 12px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: flex; align-items: center; gap: 5px; }
 .group-label.bad { color: var(--bad); } .group-label.warn { color: var(--warn); }
 .empty { padding: 22px 18px; color: var(--muted); text-align: center; line-height: 1.6; }
-.all-diff { padding: 8px 12px; border-bottom: 1px solid var(--border); width: 100%; font-weight: 550; }
+.select-all { display: flex; padding: 8px 12px; border-bottom: 1px solid var(--border); width: 100%; font-weight: 550; }
+.select-all .small { font-weight: 400; }
+.test-tag { flex: none; padding: 0 6px; font-size: 10.5px; }
 .status { flex: none; width: 17px; height: 17px; border-radius: 4px; display: grid; place-items: center; font: 700 10.5px var(--mono); background: var(--surface-3); }
 .s-A { background: var(--add-bg); color: var(--ok); } .s-M { background: var(--chg-bg); color: var(--warn); } .s-D { background: var(--del-bg); color: var(--bad); } .s-R { background: var(--info-soft); color: var(--info); }
 .delta { font: 11px var(--mono); white-space: nowrap; } .delta b { font-weight: 600; } .plus { color: var(--ok); } .minus { color: var(--bad); }
 
 /* ---- viewer --------------------------------------------------------- */
 .viewer-body { flex: 1; display: flex; min-height: 0; }
+.viewer-body.with-outline { display: grid; grid-template-columns: minmax(0, 1fr) 1px 230px; grid-template-rows: minmax(0, 1fr); }
 .viewer-main { flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .code { height: 100%; flex: 1; min-height: 0; overflow: hidden; }
 .code .cm-editor { height: 100%; }
-.outline { width: 230px; flex: none; border-left: 1px solid var(--border); overflow: auto; background: var(--surface-2); padding-bottom: 8px; }
+.outline { min-width: 0; overflow: auto; background: var(--surface-2); padding-bottom: 8px; }
 .placeholder { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); text-align: center; padding: 30px; }
 .placeholder p { max-width: 320px; }
 .diff-head { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); background: var(--surface-2); }
 .diff-head > div { padding: 5px 12px; } .diff-head > div + div { border-left: 1px solid var(--border); }
 .diff { flex: 1; overflow: auto; min-height: 0; }
+.diff-inner { position: relative; min-height: 100%; }
 .diff table { border-collapse: collapse; width: 100%; table-layout: fixed; font: 12px/1.55 var(--mono); }
-.diff col.c-no { width: 46px; } .diff col.c-code { width: calc(50% - 46px); }
+.diff col.c-no { width: 46px; } /* = NO_WIDTH in Viewer.tsx; the code columns get px widths inline (base | target split) */
 .diff td { padding: 0 8px; vertical-align: top; white-space: pre-wrap; word-break: break-all; }
 .diff td.no { text-align: right; color: var(--muted); user-select: none; background: var(--surface-2); padding: 0 6px; }
 .diff td.dr, .diff tr td:nth-child(3) { border-left: 1px solid var(--border); }
@@ -301,9 +325,10 @@ select.input { padding-right: 4px; }
 .meter-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s; }
 .meter-fill.ok { background: var(--ok); } .meter-fill.warn { background: var(--warn); }
 .meter-goal { position: absolute; top: -3px; width: 2px; height: 13px; background: var(--text); border-radius: 2px; transform: translateX(-1px); }
-.preview-main { flex: 1; min-height: 0; display: grid; gap: 10px;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(340px, 0.9fr); grid-template-areas: "editor source results"; }
+.preview-main { flex: 1; min-height: 0; display: grid; row-gap: 10px;
+  grid-template-columns: minmax(0, 1.1fr) 10px minmax(0, 1.1fr) 10px minmax(340px, 0.9fr); grid-template-areas: "editor s1 source s2 results"; }
 .preview-main > .editor { grid-area: editor; } .preview-main > .source-cov { grid-area: source; } .preview-main > .results { grid-area: results; }
+.preview-main > .split-1 { grid-area: s1; } .preview-main > .split-2 { grid-area: s2; }
 
 /* Target code coverage */
 .panel-title { display: inline-flex; align-items: center; gap: 6px; align-self: center; font-weight: 650; padding-right: 8px; white-space: nowrap; }
@@ -346,13 +371,15 @@ select.input { padding-right: 4px; }
 .toast.ok { border-left-color: var(--ok); } .toast.error { border-left-color: var(--bad); }
 
 @media (max-width: 1600px) {
-  /* Three columns get too narrow: the target code moves below the editor and results. */
+  /* Three columns get too narrow: the target code moves below the editor and results.
+     Keep this width in step with NARROW in components/PreviewPage.tsx. */
   .preview { overflow: auto; }
-  .preview-main { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); grid-template-rows: minmax(300px, 1fr) minmax(300px, 1fr);
-    grid-template-areas: "editor results" "source source"; }
+  .preview-main { grid-template-columns: minmax(0, 1.35fr) 10px minmax(360px, 1fr); grid-template-rows: minmax(300px, 1fr) minmax(300px, 1fr);
+    grid-template-areas: "editor s1 results" "source source source"; }
+  .preview-main > .split-2 { display: none; }
 }
 
 @media (max-width: 1250px) {
   .steps { display: none; }
-  .outline { width: 190px; }
+  .viewer-body.with-outline { grid-template-columns: minmax(0, 1fr) 1px 190px; }
 }

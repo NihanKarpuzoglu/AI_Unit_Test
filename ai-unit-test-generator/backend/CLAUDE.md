@@ -31,6 +31,10 @@
   (`job.status`/`job.busy`, `job.snapshot()`), and the GUI polls `/api/jobs/...`.
 - Results must come from tests that really ran. Never report pass rate or coverage that wasn't measured.
 - Coverage is GCC/gcov line coverage over **the target list only**. Clang/llvm-cov is not supported.
+- **Test file detection has one home:** `is_test_path()` / `is_test_text()` in `app/core/project.py`. The file tree
+  (`"test": true`, used by "Select all source files"), the diff file list and the project build in
+  `test_runner._project_sources` all use it. Extend the rules there, not in a copy, and add cases to
+  `test_project_test_files_are_recognised`.
 
 ## AI connectors (`app/providers/`)
 

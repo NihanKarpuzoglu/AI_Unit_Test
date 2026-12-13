@@ -4,6 +4,8 @@
  * Purpose: Top-level component. Holds the application state (project,
  *          option, commits, target list, goals, model, job) and switches
  *          between the workspace, the progress view and the preview page.
+ *          The step headers in the top bar (Project, Target list, Generate,
+ *          Preview) jump to every step that has been reached.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCheck, FolderGit2, FolderOpen, GitBranch, GitCommitHorizontal, Moon, Sun } from "lucide-react";
@@ -20,9 +22,13 @@ import ProgressView from "./components/ProgressView";
 import PreviewPage from "./components/PreviewPage";
 import UserGuide from "./components/UserGuide";
 import { BuildDialog, ModelDialog } from "./components/Dialogs";
+import { Splitter, forgetColumnWidths, useColumns } from "./components/Splitter";
 import { Toasts, type Toast } from "./components/ui";
 
 type View = "workspace" | "progress" | "preview";
+
+/** Workspace columns: files, code viewer, target list + generate panel (smallest widths in px). */
+const WORKSPACE_MINS = [200, 320, 300];
 
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k) ?? ""; } catch { return ""; } },
@@ -62,7 +68,12 @@ export default function App() {
   const [starting, setStarting] = useState(false);
   const [dialog, setDialog] = useState<"" | "models" | "build" | "guide">("");
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [flash, setFlash] = useState<{ selector: string; tick: number } | null>(null);
   const logSize = useRef(0);
+  const jobStatus = useRef("");
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const columns = useColumns<HTMLElement>("workspace", WORKSPACE_MINS);
 
   const mode: "source" | "diff" = project?.has_git && diffEnabled ? "diff" : "source";
 
@@ -125,6 +136,7 @@ export default function App() {
   async function openProject(path: string, silent = false) {
     try {
       const info = await api.projectInfo(path);
+      if (info.root !== project?.root) forgetColumnWidths();   // a new project starts with the default widths
       setProject(info);
       setDiffEnabled(false);
       setDiff(null); setCommits([]); setBranches([]); setBranch(""); setTargetCommit(""); setBaseCommit("");
@@ -203,7 +215,9 @@ export default function App() {
 
   // ---- generation ------------------------------------------------------
   const prov = providers.find((p) => p.id === provider);
-  const why = !project ? "Choose a project folder first"
+  const running = job?.status === "running";
+  const why = running ? "A generation is running - click Generate at the top to follow or cancel it"
+    : !project ? "Choose a project folder first"
     : mode === "diff" && !targetCommit ? "Choose a target commit"
     : targets.length === 0 ? "Add at least one item to the target list"
     : !prov ? "Choose an AI model"
@@ -221,6 +235,7 @@ export default function App() {
         provider, model, max_rounds: settings.max_rounds, settings,
       });
       logSize.current = started.log_size;
+      jobStatus.current = started.status;
       setLog(started.log);
       setJob(started);
       setView("progress");
@@ -239,13 +254,43 @@ export default function App() {
         logSize.current = next.log_size;
         if (next.log.length) setLog((l) => [...l, ...next.log]);
         setJob(next);
-        if (next.status === "done" && view === "progress") setView("preview");
+        // Open the preview only when a generation finishes, not after a
+        // re-run, and only if the user is still watching the progress.
+        const finished = jobStatus.current === "running" && next.status === "done";
+        jobStatus.current = next.status;
+        if (finished && viewRef.current === "progress") setView("preview");
+        else if (finished) notify("ok", "The tests are ready. Click Preview at the top to open them.");
       } catch { /* try again on the next tick */ }
     }, 600);
     return () => clearInterval(timer);
-  }, [job?.id, active, view]);
+  }, [job?.id, active, notify]);
 
+  // ---- step headers (Project / Target list / Generate / Preview) ----------
   const step = view === "preview" ? 4 : view === "progress" ? 3 : project ? 2 : 1;
+  const hasPreview = !!job?.result && job.status === "done";
+  const stepInfo = [
+    { label: "Project", reachable: true, go: () => showSection(".projectbar"),
+      tip: "Show the project folder and option" },
+    { label: "Target list", reachable: !!project, go: () => showSection(".targets"),
+      tip: project ? "Show the target list" : "Choose a project folder first" },
+    { label: "Generate", reachable: !!job, go: () => setView("progress"),
+      tip: job ? "Show the progress and log of the last generation" : "Press Generate test cases first" },
+    { label: "Preview", reachable: hasPreview, go: () => setView("preview"),
+      tip: hasPreview ? "Open the preview of the generated tests" : "Available when a generation has finished" },
+  ];
+  /** Go to the workspace and briefly highlight one of its sections. */
+  function showSection(selector: string) {
+    setView("workspace");
+    setFlash({ selector, tick: Date.now() });
+  }
+  useEffect(() => {
+    if (!flash) return;
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0f766e";
+    document.querySelector(flash.selector)?.animate(
+      [{ boxShadow: `inset 0 0 0 3px ${accent}` }, { boxShadow: "inset 0 0 0 3px transparent" }],
+      { duration: 1100, easing: "ease-out" });
+  }, [flash]);
+
   const targetIndex = commits.findIndex((c) => c.hash === targetCommit);
   const olderCommits = targetIndex >= 0 ? commits.slice(targetIndex + 1) : [];
   const commitLabel = (c: Commit) => `${c.short}  ${c.subject.slice(0, 60)}  (${c.date})`;
@@ -257,8 +302,12 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><span className="logo"><CheckCheck size={18} strokeWidth={2.6} /></span><span>AI Unit Test Generator</span></div>
         <ol className="steps">
-          {["Project", "Target list", "Generate", "Preview"].map((s, i) => (
-            <li key={s} className={step === i + 1 ? "current" : step > i + 1 ? "done" : ""}><span>{i + 1}</span>{s}</li>
+          {stepInfo.map((s, i) => (
+            <li key={s.label} className={step === i + 1 ? "current" : s.reachable && (step > i + 1 || i >= 2) ? "done" : ""}>
+              <button onClick={s.go} disabled={!s.reachable} title={s.tip} aria-current={step === i + 1 ? "step" : undefined}>
+                <span>{i + 1}</span>{s.label}
+              </button>
+            </li>
           ))}
         </ol>
         <span className="grow" />
@@ -309,11 +358,13 @@ export default function App() {
             </div>
           )}
 
-          <main className="workspace">
+          <main className="workspace" ref={columns.ref} style={columns.gridStyle("10px")}>
             <Explorer root={project?.root ?? ""} mode={mode} tree={tree} diff={diff} baseCommit={baseCommit} selected={selected.path}
               onSelect={select} targetKeys={targetKeys} onAdd={addTargets} onRemove={removeTargets} loading={loading} />
+            <Splitter {...columns.splitter(0)} />
             <Viewer root={project?.root ?? ""} mode={mode} path={selected.path} line={selected.line} lineTick={selected.tick} diff={diff} baseCommit={baseCommit}
               dark={dark} targetKeys={targetKeys} onAdd={addTargets} onRemove={removeTargets} onJump={(line) => select(selected.path, line)} />
+            <Splitter {...columns.splitter(1)} />
             <div className="side">
               <TargetList targets={targets} symbols={symbolCache} onRemove={removeTargets} onClear={() => setTargets([])} onOpen={select} />
               <GeneratePanel passGoal={passGoal} coverageGoal={coverageGoal} setPassGoal={setPassGoal} setCoverageGoal={setCoverageGoal}
@@ -327,12 +378,13 @@ export default function App() {
 
       {view === "progress" && job && (
         <ProgressView job={job} log={log} goals={{ pass: passNum, coverage: covNum }}
-          onCancel={() => api.cancelJob(job.id).catch(() => undefined)} onBack={() => setView("workspace")} />
+          onCancel={() => api.cancelJob(job.id).catch(() => undefined)} onBack={() => setView("workspace")}
+          onPreview={hasPreview ? () => setView("preview") : undefined} />
       )}
 
       {view === "preview" && job && job.result && (
         <PreviewPage key={job.id} job={job} log={log} dark={dark} onBack={() => setView("workspace")} notify={notify}
-          onRerunStarted={(j) => { logSize.current = j.log_size; setLog(j.log); setJob(j); }} />
+          onRerunStarted={(j) => { logSize.current = j.log_size; jobStatus.current = j.status; setLog(j.log); setJob(j); }} />
       )}
 
       {dialog === "models" && <ModelDialog providers={providers} reload={loadModels} notify={notify} onClose={() => setDialog("")} />}

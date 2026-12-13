@@ -206,3 +206,31 @@ def test_compiler_folder_is_moved_to_front_of_path(monkeypatch, tmp_path):
     test_runner._add_compiler_to_path(str(compiler / "g++.exe"))  # noqa: SLF001
     parts = os.environ["PATH"].split(os.pathsep)
     assert parts[0] == str(compiler.resolve()) and parts[1:] == [other, r"C:\Windows"]
+
+
+def test_project_test_files_are_recognised(tmp_path):
+    from app.core.project import is_test_path, is_test_text
+
+    tests = ["tests/helpers.hpp", "Testing/x.cpp", "src/unit_tests/a.c", "test.cpp", "test_math.cpp", "math_test.cpp",
+             "math-tests.cpp", "math.test.cpp", "math_unittest.cpp", "AccountTest.cpp", "AccountTests.hpp", "TestAccount.cpp"]
+    code = ["src/latest.cpp", "contest.cpp", "Contest.cpp", "testbench.c", "attestation.cpp", "LATEST.H", "src/protest_utils.cpp"]
+    assert [p for p in tests if not is_test_path(p)] == []
+    assert [p for p in code if is_test_path(p)] == []
+    assert is_test_text("#include <gtest/gtest.h>\n") and is_test_text('  #  include "catch2/catch_all.hpp"\n')
+    assert is_test_text("#include <doctest/doctest.h>\n") and is_test_text("#include <unity.h>\n")
+    assert is_test_text("﻿#include <gtest/gtest.h>\n")   # saved with a byte order mark
+    assert not is_test_text("// #include <gtest/gtest.h>\n#include <vector>\n")
+
+    # The file tree marks them; content counts too (src/checks.cpp has no test-like name).
+    for rel, text in {"src/a.cpp": "int a() { return 1; }\n", "src/checks.cpp": "#include <gtest/gtest.h>\nTEST(A, B) {}\n",
+                      "tests/c.cpp": "int c;\n", "README.md": "#include <gtest/gtest.h>\n"}.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text)
+
+    def flags(node):
+        return [(n["path"], n.get("test", False)) for n in node["children"]] if node["type"] == "dir" else []
+
+    tree = SourceView(str(tmp_path)).tree()
+    marked = {path: test for d in tree["children"] for path, test in ([(d["path"], d.get("test", False))] + flags(d))}
+    assert marked["src/a.cpp"] is False and marked["src/checks.cpp"] is True and marked["tests/c.cpp"] is True
+    assert marked["README.md"] is False   # only source files are checked

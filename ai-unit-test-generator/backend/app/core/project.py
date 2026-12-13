@@ -4,13 +4,16 @@ Project: AI Unit Test Generator
 Purpose: Read access to a project, either the files on disk (source code
          based option) or the files of one git commit (difference based
          option). Also builds the file tree, the symbol index used by the
-         search bar, and guards every path against leaving the project.
+         search bar, recognises the project's own test files, and guards
+         every path against leaving the project.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .. import config
@@ -37,6 +40,42 @@ def safe_join(root: Path, rel: str) -> Path:
 
 def is_source(path: str) -> bool:
     return path.lower().endswith(config.SOURCE_EXTENSIONS)
+
+
+# ---- test files ------------------------------------------------------------
+# Used by "Select all source files" (tests are not targets) and by the build,
+# which leaves the project's own tests out.
+
+# Folders that hold tests (compared in lower case).
+TEST_DIR_NAMES = frozenset({"test", "tests", "testing", "unittest", "unittests", "unit_test", "unit_tests",
+                            "unit-tests", "utest", "utests", "gtest", "googletest", "googlemock"})
+# Includes of C/C++ test frameworks: GoogleTest/GoogleMock, Catch2, doctest,
+# Boost.Test, CppUTest, CppUnit, Qt Test, Unity, cmocka, Criterion. (﻿:
+# files saved with a byte order mark, as Visual Studio often does.)
+_TEST_INCLUDE = re.compile(r'^[﻿ \t]*#[ \t]*include[ \t]*[<"](?:gtest/|gmock/|catch2/|catch\.hpp|doctest|boost/test/'
+                           r'|CppUTest/|cppunit/|QtTest|QTest|unity\.h|cmocka\.h|criterion/)', re.M)
+# How much of a file is searched for those includes (they are at the top).
+_TEST_HEAD_BYTES = 65536
+
+
+def is_test_path(rel: str) -> bool:
+    """True when the folder or file name marks a test: tests/..., test_foo.cpp,
+    foo_test.cpp, foo-tests.cpp, foo.test.cpp, foo_unittest.cpp, FooTest.cpp,
+    TestFoo.cpp. Names like latest.cpp, contest.cpp or testbench.cpp are not."""
+    parts = rel.split("/")
+    if any(p.lower() in TEST_DIR_NAMES for p in parts[:-1]):
+        return True
+    stem = parts[-1].rsplit(".", 1)[0]
+    low = stem.lower()
+    return bool(re.fullmatch(r"tests?(?:[_\-.].*)?", low)              # test.cpp, test_foo.cpp
+                or re.fullmatch(r".+[_\-.](?:unit)?tests?", low)        # foo_test.cpp, foo.unittests.cpp
+                or re.fullmatch(r".*[a-z0-9]Tests?", stem)               # FooTest.cpp, FooTests.cpp
+                or re.fullmatch(r"Tests?[A-Z0-9_].*", stem))             # TestFoo.cpp
+
+
+def is_test_text(text: str) -> bool:
+    """True when the code includes a C/C++ test framework."""
+    return bool(_TEST_INCLUDE.search(text[:_TEST_HEAD_BYTES]))
 
 
 class SourceView:
@@ -88,8 +127,31 @@ class SourceView:
             return None
         return data.decode("utf-8", "replace")
 
+    def _head(self, rel: str) -> str:
+        """The first bytes of a file as text ("" when unreadable)."""
+        if self.commit:
+            return (self.read(rel) or "")[:_TEST_HEAD_BYTES]
+        try:
+            with safe_join(self.root, rel).open("rb") as f:
+                return f.read(_TEST_HEAD_BYTES).decode("utf-8", "replace")
+        except (OSError, PathError):
+            return ""
+
+    def test_files(self) -> set[str]:
+        """Source files that are the project's own tests (by folder, name or
+        content). The content check reads only the start of each file, in
+        parallel: a project inside WSL is read through a slow network share."""
+        sources = self.source_files()
+        found = {rel for rel in sources if is_test_path(rel)}
+        rest = [rel for rel in sources if rel not in found]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            found.update(rel for rel, head in zip(rest, pool.map(self._head, rest)) if is_test_text(head))
+        return found
+
     def tree(self) -> dict:
-        """Nested folders/files structure for the explorer panel."""
+        """Nested folders/files structure for the explorer panel. Source
+        files that are tests carry ``"test": true``."""
+        tests = self.test_files()
         root: dict = {"name": self.root.name, "path": "", "type": "dir", "children": {}}
         for rel in self.files():
             node = root
@@ -98,7 +160,7 @@ class SourceView:
                 node = node["children"].setdefault(
                     part, {"name": part, "path": "/".join(parts[: i + 1]), "type": "dir", "children": {}})
             node["children"][parts[-1]] = {"name": parts[-1], "path": rel, "type": "file",
-                                           "source": is_source(rel)}
+                                           "source": is_source(rel), **({"test": True} if rel in tests else {})}
 
         def finish(n: dict) -> dict:
             if n["type"] == "dir":
