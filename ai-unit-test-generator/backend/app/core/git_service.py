@@ -75,7 +75,7 @@ def resolve_base(root: str, target: str, base: str | None) -> str:
 
 def is_ancestor(root: str, older: str, newer: str) -> bool:
     proc = subprocess.run(["git", "-c", "safe.directory=*", "-C", str(root), "merge-base",
-                           "--is-ancestor", older, newer], capture_output=True)
+                           "--is-ancestor", older, newer], capture_output=True, timeout=120, **NO_WINDOW)
     return proc.returncode == 0
 
 

@@ -191,3 +191,18 @@ def test_saved_connection_survives_restart_and_disconnect(fake_ai):
     again = AnthropicProvider()
     again.load_saved()
     assert not again.api_key and again.base_url == "https://api.anthropic.com"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the PATH order only matters for Windows DLL loading")
+def test_compiler_folder_is_moved_to_front_of_path(monkeypatch, tmp_path):
+    from app.core import test_runner
+
+    compiler = tmp_path / "ucrt64" / "bin"
+    compiler.mkdir(parents=True)
+    (compiler / "g++.exe").write_bytes(b"")
+    other = str(tmp_path / "git" / "mingw64" / "bin")   # e.g. Git Bash's folder with other runtime DLLs
+    # Already on PATH, but behind the other folder and with a trailing slash.
+    monkeypatch.setenv("PATH", os.pathsep.join([other, str(compiler) + "\\", r"C:\Windows"]))
+    test_runner._add_compiler_to_path(str(compiler / "g++.exe"))  # noqa: SLF001
+    parts = os.environ["PATH"].split(os.pathsep)
+    assert parts[0] == str(compiler.resolve()) and parts[1:] == [other, r"C:\Windows"]

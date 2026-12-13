@@ -270,6 +270,10 @@ python run.py --dev http://localhost:5173 --debug
 ## 5. Limits and notes
 
 - **Compilers:** GCC 9+ with its `gcov`. Clang/`llvm-cov gcov` is not supported for coverage.
+  On Windows the tool puts the compiler's folder (e.g. `C:\msys64\ucrt64\bin`) first on `PATH` for its builds
+  and test runs. Other MinGW folders on `PATH` (Git Bash adds `C:\Program Files\Git\mingw64\bin`) have their own copies
+  of the compiler's runtime DLLs, and loading those makes the link fail with `ld returned 116 exit status`.
+  If you compile by hand from Git Bash, you can hit the same error.
 - **Coverage type:** line coverage. Branch coverage is not reported.
 - **Building your project:** the tool compiles the sources itself (it does not run your CMake/Bazel build).
   Every folder with headers is put on the include path. Projects that need generated code, special defines or

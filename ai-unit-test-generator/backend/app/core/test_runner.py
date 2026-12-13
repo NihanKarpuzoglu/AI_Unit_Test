@@ -424,18 +424,23 @@ class Workspace:
 
 
 def _add_compiler_to_path(cxx: str) -> None:
-    """On Windows the test program needs the compiler's runtime DLLs
-    (libstdc++-6.dll, ...), which sit next to g++.exe. Make sure that folder
-    is on PATH even when g++ was given as a full path in Build settings."""
+    """On Windows the linker, gcov and the test program load the compiler's
+    runtime DLLs (libstdc++-6.dll, libwinpthread-1.dll, ...) through PATH;
+    they sit next to g++.exe. Put that folder *first* on PATH, also when
+    g++ was given as a full path in Build settings. Being on PATH is not
+    enough: Git Bash puts C:/Program Files/Git/mingw64/bin, which has its
+    own, different copies of those DLLs, in front of it, and then ld exits
+    with "ld returned 116 exit status" without any message."""
     if os.name != "nt":
         return
     exe = shutil.which(cxx)
     if not exe:
         return
     folder = str(Path(exe).resolve().parent)
-    parts = os.environ.get("PATH", "").split(os.pathsep)
-    if not any(os.path.normcase(p.rstrip("\\/")) == os.path.normcase(folder) for p in parts if p):
-        os.environ["PATH"] = folder + os.pathsep + os.environ.get("PATH", "")
+    key = os.path.normcase(folder)
+    rest = [p for p in os.environ.get("PATH", "").split(os.pathsep)
+            if p and os.path.normcase(os.path.normpath(p)) != key]
+    os.environ["PATH"] = os.pathsep.join([folder, *rest])
 
 
 def _pct(covered: int, total: int) -> float:
