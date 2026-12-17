@@ -196,6 +196,17 @@ select.input { padding-right: 4px; }
 /* Base | target in the difference view: laid over the table's middle line. */
 .splitter.diff-split { position: absolute; top: 0; bottom: 0; width: 9px; transform: translateX(-50%); z-index: 1; }
 body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
+/* A handle with only collapsed columns on one side: nothing to drag. */
+.splitter.off { cursor: default; }
+.splitter.off::after { display: none; }
+/* Collapsible columns: the section is hidden (kept mounted, so an editor keeps
+   its undo history) and a strip of STRIP_WIDTH (Splitter.tsx) takes its place. */
+.panel.folded { display: none; }
+.strip { width: 34px; height: 100%; padding: 8px 0; gap: 10px; align-items: center; cursor: pointer; color: var(--muted); font: inherit; }
+.strip:hover, .strip:focus-visible { background: var(--surface-3); color: var(--text); border-color: var(--accent); outline: none; }
+.strip-label { writing-mode: vertical-rl; white-space: nowrap; font-weight: 650; font-size: 12.5px; color: var(--text); }
+.strip-label .muted { font-weight: 500; }
+.collapse-btn { flex: none; align-self: center; position: sticky; right: 0; background: var(--surface); }
 
 /* ---- workspace ------------------------------------------------------ */
 .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 300px) 10px minmax(0, 1fr) 10px minmax(310px, 360px); padding: 10px; }
@@ -319,11 +330,13 @@ textarea.input { resize: vertical; min-height: 34px; max-height: 240px; font: in
 .log-line.phase { font-weight: 700; } .log-line.error { color: var(--bad); } .log-line.warn { color: var(--warn); }
 
 /* ---- preview -------------------------------------------------------- */
-.preview { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+.preview { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow: auto; }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid; }
 .banner.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); color: var(--ok); }
 .banner.info { background: var(--info-soft); border-color: color-mix(in srgb, var(--info) 35%, transparent); color: var(--info); }
 .banner .grow { color: var(--text); }
+.banner-stats { color: var(--text); font-size: 12.5px; }
+.summary-toggle { flex: none; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 14px; display: flex; flex-direction: column; gap: 5px; }
 .stat-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: var(--muted); font-size: 12.5px; }
@@ -333,10 +346,11 @@ textarea.input { resize: vertical; min-height: 34px; max-height: 240px; font: in
 .meter-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s; }
 .meter-fill.ok { background: var(--ok); } .meter-fill.warn { background: var(--warn); }
 .meter-goal { position: absolute; top: -3px; width: 2px; height: 13px; background: var(--text); border-radius: 2px; transform: translateX(-1px); }
-.preview-main { flex: 1; min-height: 0; display: grid; row-gap: 10px;
-  grid-template-columns: minmax(0, 1.1fr) 10px minmax(0, 1.1fr) 10px minmax(340px, 0.9fr); grid-template-areas: "editor s1 source s2 results"; }
-.preview-main > .editor { grid-area: editor; } .preview-main > .source-cov { grid-area: source; } .preview-main > .results { grid-area: results; }
-.preview-main > .split-1 { grid-area: s1; } .preview-main > .split-2 { grid-area: s2; }
+/* Target code | test code | test cases, always side by side. Smallest widths and
+   default factors: keep them in step with COLUMN_MINS/COLUMN_DEFAULTS in
+   components/PreviewPage.tsx (an inline style takes over after a drag or collapse). */
+.preview-main { flex: 1 0 340px; min-height: 340px; display: grid; grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(260px, 1fr) 10px minmax(260px, 1.2fr) 10px minmax(300px, 0.9fr); }
 
 /* Target code coverage */
 .panel-title { display: inline-flex; align-items: center; gap: 6px; align-self: center; font-weight: 650; padding-right: 8px; white-space: nowrap; }
@@ -377,15 +391,6 @@ textarea.input { resize: vertical; min-height: 34px; max-height: 240px; font: in
 .toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 80; max-width: 440px; }
 .toast { padding: 10px 14px; border-radius: 9px; box-shadow: var(--shadow); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); cursor: pointer; }
 .toast.ok { border-left-color: var(--ok); } .toast.error { border-left-color: var(--bad); }
-
-@media (max-width: 1600px) {
-  /* Three columns get too narrow: the target code moves below the editor and results.
-     Keep this width in step with NARROW in components/PreviewPage.tsx. */
-  .preview { overflow: auto; }
-  .preview-main { grid-template-columns: minmax(0, 1.35fr) 10px minmax(360px, 1fr); grid-template-rows: minmax(300px, 1fr) minmax(300px, 1fr);
-    grid-template-areas: "editor s1 results" "source source source"; }
-  .preview-main > .split-2 { display: none; }
-}
 
 @media (max-width: 1250px) {
   .steps { display: none; }

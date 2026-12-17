@@ -7,7 +7,7 @@
  *          other tests" and "not covered". Selecting a test case on the
  *          Tests tab scrolls here to the first line that test covers.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RangeSetBuilder, StateField, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, GutterMarker, gutter, type DecorationSet } from "@codemirror/view";
 import { FileCode2, X } from "lucide-react";
@@ -88,6 +88,10 @@ export function firstCovered(c: TestCase, files: CoverageFile[]): { file: string
 export default function CoverageView(props: {
   files: CoverageFile[]; selected: TestCase | null; jump: CoverageJump | null; perTestComplete: boolean;
   dark: boolean; onClear: () => void;
+  /** Extra class of the section (the preview page hides it while collapsed). */
+  className?: string;
+  /** Buttons at the right end of the header (the collapse button). */
+  actions?: ReactNode;
 }) {
   const { files, selected } = props;
   const [active, setActive] = useState(files[0]?.file ?? "");
@@ -107,7 +111,7 @@ export default function CoverageView(props: {
   const goTo = (f: string, n: number) => { setActive(f); setLine({ n, tick: Date.now() }); };
 
   return (
-    <section className="panel source-cov">
+    <section className={`panel source-cov ${props.className ?? ""}`}>
       <header className="panel-head tabs-head">
         <span className="panel-title"><FileCode2 size={14} /> Target code</span>
         {files.map((f) => (
@@ -116,6 +120,8 @@ export default function CoverageView(props: {
             {selected?.covers?.[f.file]?.length ? <span className="dot sel" title="The selected test covers lines in this file" /> : null}
           </button>
         ))}
+        <span className="grow" />
+        {props.actions}
       </header>
       <div className="cov-legend small">
         <span><i className="swatch sel" /> Covered by selected test</span>

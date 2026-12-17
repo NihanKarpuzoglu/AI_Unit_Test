@@ -31,7 +31,14 @@ React 18 + TypeScript + Vite 5, CodeMirror (`@uiw/react-codemirror`, `@codemirro
   columns (`col 10px col ...`, no column `gap`), because `gridColumns` reads every other track. Dragging changes only
   the two neighbouring columns.
 - Column widths are kept **in memory only**, by the user's choice: they survive page jumps but not a restart, and
-  `forgetColumnWidths()` resets them when another project is opened. Don't move them to `localStorage`.
+  `forgetColumnWidths()` resets them when another project is opened. Don't move them to `localStorage`. Other layout
+  state (collapsed sections, the preview's hidden summary) uses `useLayoutState` from the same file for the same reason.
+- **Collapsible columns** (the preview page): `useColumns` also returns `collapsed`, `canCollapse(i)` and
+  `setCollapsed(i, on)`. Put a `<CollapseButton>` at the end of the column's header, render a `<CollapsedStrip>` in
+  its place while collapsed and hide the section with the `folded` class instead of unmounting it (an editor keeps its
+  undo history). Pass the stylesheet's default flex factors as `useColumns`' `defaults`, so a collapse before any drag
+  keeps the default proportions. The preview's three columns always stay side by side: don't add a media query that
+  stacks them.
 - Don't use `calc(% ± px)` for table column widths: Chrome treats it as `auto`. The diff table measures its width
   with a ResizeObserver and sets px widths instead.
 

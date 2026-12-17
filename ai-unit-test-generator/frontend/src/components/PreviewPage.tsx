@@ -7,24 +7,30 @@
  *          results, the "Run & take coverage" button for re-running edited
  *          tests, the output folder chooser, the "Confirm" button that
  *          saves the tests and "Save result to database", which stores the
- *          run in the results database. The borders between the columns can
- *          be dragged.
+ *          run in the results database. The three sections target code |
+ *          test code | test cases stand side by side: the borders between
+ *          them can be dragged and each can be collapsed into a narrow strip
+ *          (one always stays open). The summary cards can be hidden too.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Database, FolderOpen, Info, Loader2, Play, RotateCcw, Save, XCircle,
+  AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Database, FlaskConical, FolderOpen, Info, Loader2, Play,
+  RotateCcw, Save, XCircle,
 } from "lucide-react";
 import { api } from "../api";
 import type { JobState, TestCase } from "../types";
 import CoverageView, { firstCovered, ranges, type CoverageJump } from "./CoverageView";
-import { Splitter, useColumns, useMediaQuery } from "./Splitter";
+import { CollapseButton, CollapsedStrip, Splitter, useColumns, useLayoutState } from "./Splitter";
 import { Code, KindIcon, Meter, Modal } from "./ui";
 
 type Tab = "tests" | "coverage" | "build" | "history";
 
-/** Must match the @media rule for .preview-main in styles.css: below it the
- *  target code moves under the test editor and the results. */
-const NARROW = "(max-width: 1600px)";
+/** Columns of the preview: target code | test code | test cases and results.
+ *  Smallest widths (px) and default flex factors: keep them in step with
+ *  .preview-main in styles.css. */
+const COLUMN_MINS = [260, 260, 300];
+const COLUMN_DEFAULTS = [1, 1.2, 0.9];
+const TARGET = 0, EDITOR = 1, RESULTS = 2;
 
 /** 75 -> "1 min 15 s", 8.24 -> "8.2 s". */
 const duration = (seconds: number) => {
@@ -60,12 +66,14 @@ export default function PreviewPage(props: {
   const [recordOpen, setRecordOpen] = useState(false);
   const [note, setNote] = useState("");
   const [recording, setRecording] = useState(false);
-  // Column widths: test editor | target code | results, or (narrow window)
-  // test editor | results with the target code below them.
-  const narrow = useMediaQuery(NARROW);
-  const wideCols = useColumns("preview", [260, 260, 300]);
-  const narrowCols = useColumns("preview-narrow", [300, 320]);
-  const cols = narrow ? narrowCols : wideCols;
+  // Column widths and collapsed columns, and whether the summary cards are
+  // shown: kept for this session like the other pages' columns.
+  const cols = useColumns("preview-columns", COLUMN_MINS, undefined, COLUMN_DEFAULTS);
+  const [summaryOpen, setSummaryOpen] = useLayoutState("preview:summary", true);
+  const folded = (i: number) => (cols.collapsed[i] ? "folded" : "");
+  const collapse = (i: number, label: string) => (
+    <CollapseButton label={label} onClick={() => cols.setCollapsed(i, true)} disabled={!cols.canCollapse(i)} />
+  );
 
   // Take over the files of a finished run (the engine stores what was run).
   useEffect(() => { if (!job.busy && job.files) setFiles(job.files); }, [job.busy, job.history.length]);
@@ -137,10 +145,19 @@ export default function PreviewPage(props: {
             ? `- ${result.tests.passed} of ${result.tests.total} tests pass and ${result.coverage.percent}% of the target lines are covered.`
             : <span>- {job.info}</span>}
         </div>
+        {!summaryOpen && (
+          <span className="banner-stats nowrap">
+            Pass rate <b>{result.tests.pass_rate}%</b> · Coverage <b>{result.coverage.percent}%</b> · Build <b>{result.build.ok ? "OK" : "failed"}</b>
+          </span>
+        )}
         <span className="muted nowrap">{job.provider} / {job.model}</span>
+        <button className="link-btn nowrap summary-toggle" onClick={() => setSummaryOpen(!summaryOpen)} aria-expanded={summaryOpen}
+          title={summaryOpen ? "Hide the pass rate, coverage and build cards to make the sections taller" : "Show the pass rate, coverage and build cards"}>
+          {summaryOpen ? <><ChevronUp size={14} /> Hide summary</> : <><ChevronDown size={14} /> Show summary</>}
+        </button>
       </div>
 
-      <div className="stats">
+      {summaryOpen && <div className="stats">
         <div className="stat">
           <div className="stat-top"><span>Pass rate</span>{goals.pass_met ? <CheckCircle2 size={16} className="ok-ic" /> : <CircleAlert size={16} className="warn-ic" />}</div>
           <div className="stat-val">{result.tests.pass_rate}<small>%</small></div>
@@ -159,11 +176,20 @@ export default function PreviewPage(props: {
           <div className="muted small">{Object.keys(files).length} test file{Object.keys(files).length === 1 ? "" : "s"} · {result.tests.total} tests · {result.duration}s</div>
           <div className="muted small">Run {job.history.length} of this session</div>
         </div>
-      </div>
+      </div>}
 
       <div className="preview-main" ref={cols.ref} style={cols.gridStyle("10px")}>
-        <section className="panel editor">
+        {cols.collapsed[TARGET] && (
+          <CollapsedStrip label="Target code" detail={`${result.coverage.percent}% covered`} onExpand={() => cols.setCollapsed(TARGET, false)} />
+        )}
+        <CoverageView files={result.coverage.files} selected={selected} jump={covJump} dark={props.dark} className={folded(TARGET)}
+          perTestComplete={result.coverage.per_test_complete !== false} onClear={() => setSelectedCase(null)} actions={collapse(TARGET, "target code")} />
+        <Splitter {...cols.splitter(0)} />
+
+        {cols.collapsed[EDITOR] && <CollapsedStrip label="Test code" detail={dirty ? "edited" : undefined} onExpand={() => cols.setCollapsed(EDITOR, false)} />}
+        <section className={`panel editor ${folded(EDITOR)}`}>
           <header className="panel-head tabs-head">
+            <span className="panel-title"><FlaskConical size={14} /> Test code</span>
             {Object.keys(files).map((name) => (
               <button key={name} className={`tab ${active === name ? "active" : ""}`} onClick={() => setActive(name)}>
                 {name}{result.build.file_errors[name] ? <XCircle size={13} className="bad-ic" /> : null}
@@ -174,6 +200,7 @@ export default function PreviewPage(props: {
             {dirty && (
               <button className="link-btn" onClick={() => setFiles(job.files ?? {})} title="Discard edits made since the last run"><RotateCcw size={13} /> Revert edits</button>
             )}
+            {collapse(EDITOR, "test code")}
           </header>
           <div className="editor-body">
             {active && <Code key={active} value={files[active] ?? ""} dark={props.dark} editable onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))}
@@ -181,18 +208,19 @@ export default function PreviewPage(props: {
           </div>
           <div className="editor-foot muted small">You can edit the tests here. Press "Run &amp; take coverage" to build and measure your edits.</div>
         </section>
-        <Splitter {...cols.splitter(0)} className="split-1" />
+        <Splitter {...cols.splitter(1)} />
 
-        <CoverageView files={result.coverage.files} selected={selected} jump={covJump} dark={props.dark}
-          perTestComplete={result.coverage.per_test_complete !== false} onClear={() => setSelectedCase(null)} />
-        {!narrow && <Splitter {...wideCols.splitter(1)} className="split-2" />}
-
-        <section className="panel results">
+        {cols.collapsed[RESULTS] && (
+          <CollapsedStrip label="Test cases" detail={`${result.tests.passed} of ${result.tests.total} pass`} onExpand={() => cols.setCollapsed(RESULTS, false)} />
+        )}
+        <section className={`panel results ${folded(RESULTS)}`}>
           <header className="panel-head tabs-head">
             <button className={`tab ${tab === "tests" ? "active" : ""}`} onClick={() => setTab("tests")}>Tests <span className="count">{result.tests.total}</span></button>
             <button className={`tab ${tab === "coverage" ? "active" : ""}`} onClick={() => setTab("coverage")}>Coverage</button>
             <button className={`tab ${tab === "build" ? "active" : ""}`} onClick={() => setTab("build")}>Build {buildProblems > 0 && <span className="count bad">{buildProblems}</span>}</button>
             <button className={`tab ${tab === "history" ? "active" : ""}`} onClick={() => setTab("history")}>History</button>
+            <span className="grow" />
+            {collapse(RESULTS, "the test cases")}
           </header>
           <div className="panel-scroll">
             {job.busy && <div className="overlay"><Loader2 size={22} className="spin accent" /> {job.phase}…</div>}

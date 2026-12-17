@@ -22,7 +22,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         </ol>
         <p>There are two ways to pick what to test: the <b>source code based</b> option works on the files as they are on disk; the <b>difference based</b> option works on what changed between git commits.</p>
         <p><b>Moving between steps:</b> the four step names at the top are buttons. Click one to go back to that step - for example from the preview to the <b>Target list</b>, and then to <b>Preview</b> again without generating anew. <b>Generate</b> shows the progress and log of the last generation. A step you have not reached yet is greyed out.</p>
-        <p><b>Column widths:</b> on every page you can drag the border between two columns (the mouse pointer turns into a ↔ arrow) to make one column wider and its neighbour narrower. This also works between the code and its outline, and between the base and target halves of the difference view. Double-click a border to restore the default widths. Your widths are kept while you move between steps; restarting the tool or opening another project starts again with the default widths.</p>
+        <p><b>Column widths:</b> on every page you can drag the border between two columns (the mouse pointer turns into a ↔ arrow) to make one column wider and its neighbour narrower. This also works between the code and its outline, and between the base and target halves of the difference view. Double-click a border to restore the default widths. On the preview page each section can also be collapsed to a narrow strip (see "Preview, edit and confirm"). Your widths and collapsed sections are kept while you move between steps; restarting the tool or opening another project starts again with the default layout.</p>
       </>
     ),
   },
@@ -130,7 +130,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     id: "preview", title: "6. Preview, edit and confirm",
     body: (
       <>
-        <p>The preview page shows the pass rate, the coverage of the targets and the build state, the test files in an <b>editor</b>, the <b>Target code</b> and the details:</p>
+        <p>The preview page shows the pass rate, the coverage of the targets and the build state, then three sections side by side: <b>Target code</b> on the left, <b>Test code</b> (the test files in an editor) in the middle and the test cases with their tabs on the right:</p>
         <ul>
           <li><b>Target code</b> - the source of every target file with its line coverage. The gutter shows how often each line ran; <span style={{ background: "var(--cov-hit-bg)" }}>green</span> lines are covered, <span style={{ background: "var(--cov-miss-bg)" }}>red</span> lines are not.</li>
           <li><b>Tests</b> - every test with its result. <b>Click a test</b> to jump to the first target line it covers: the lines that test covers turn <span style={{ background: "var(--cov-sel-bg)" }}>blue</span>, lines covered only by other tests stay green. Click it again to clear. The arrow shows why a failed test failed; the file:line link jumps to the test in the editor.</li>
@@ -138,6 +138,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <li><b>Build</b> - compiler and linker messages and the activity log.</li>
           <li><b>History</b> - results and time of every round and every run of yours (hover the time to see the model's share).</li>
         </ul>
+        <p><b>Arranging the page:</b> drag the borders between the sections to change their widths. The collapse button (→|←) at the right end of a section's header shrinks it to a narrow strip with its name, and the other sections get its room; click the strip to open it again. One section always stays open, and a collapsed editor keeps your edits. <b>Hide summary</b> at the top right folds away the three cards (their numbers stay in the banner) to make the sections taller.</p>
         <p>You can <b>edit the tests</b> freely. Press <b>Run &amp; take coverage</b> to build and run them with your edits and refresh all results; repeat as often as you like. A dot on a tab marks a file edited since the last run.</p>
         <p><b>Save tests to</b> shows the folder for the test files. The default is <code>tests/ai_generated</code> inside the project; use <b>Browse</b> to pick or create another one.</p>
         <p>Press <b>Confirm</b> to save. The folder receives the test files with your edits, a <code>CMakeLists.txt</code> to build them, <code>TEST_REPORT.md</code> and <code>coverage_report.json</code>. Existing files are replaced only after you agree.</p>

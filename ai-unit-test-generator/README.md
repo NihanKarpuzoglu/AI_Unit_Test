@@ -239,9 +239,11 @@ The full guide is inside the app. In short:
    fixed rules (one GoogleTest file, no `main()`) still apply.
 4. On the **preview page** read and edit the tests, press **Run & take coverage** as often as you like,
    choose the output folder (default `tests/ai_generated` in the project) and press **Confirm**.
-   The **Target code** section shows the target sources with per-line coverage; clicking a test on the
-   **Tests** tab jumps to the first line it covers and highlights its lines in a separate colour. The **History**
-   tab shows the result and time of every round.
+   Three sections stand side by side: **Target code** on the left (the target sources with per-line coverage),
+   **Test code** (the editor) in the middle, and on the right the test cases with the **Tests**, **Coverage**,
+   **Build** and **History** tabs. Clicking a test on the **Tests** tab jumps to the first line it covers and highlights its lines in a separate colour. The **History**
+   tab shows the result and time of every round. **Hide summary** (top right) folds away the pass-rate, coverage and
+   build cards and leaves their numbers in the banner, so the sections get taller.
 5. Optionally press **Save result to database** to keep the run for later comparison (see
    [Results database](#results-database)).
 
@@ -256,6 +258,11 @@ Confirm writes the test files, a `CMakeLists.txt` that builds them, `TEST_REPORT
   its outline, and between the base and target halves of the difference view. Double-click a border to restore the
   default widths. Widths are kept while you move between steps. Restarting the app or opening another project brings
   back the default widths.
+- **Collapsing sections:** on the preview page each of the three sections has a collapse button (→|←) at the right end
+  of its header. A collapsed section shrinks to a narrow strip with its name; the open sections share its room in their
+  old proportions. Click the strip to open the section again at its old width. One section always stays open. A
+  collapsed editor keeps your edits and undo history. Collapsed sections, like widths, are kept while you move between
+  steps and reset on restart or with another project.
 
 ### How the generation works
 

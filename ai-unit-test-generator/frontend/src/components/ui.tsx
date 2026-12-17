@@ -68,11 +68,17 @@ const baseTheme = EditorView.theme({
   ".cm-gutters": { border: "none" },
 });
 
-function scrollToLine(view: EditorView, line: number | undefined) {
-  if (!line) return;
+const scrollTo = (pos: number) => EditorView.scrollIntoView(pos, { y: "start", yMargin: 60 });
+
+/** Puts the cursor on ``line`` and scrolls it into view. Returns the position
+ *  when the editor is hidden (a collapsed section): it cannot scroll then,
+ *  so the caller repeats the scroll once the editor is shown again. */
+function scrollToLine(view: EditorView, line: number | undefined): number | null {
+  if (!line) return null;
   const n = Math.max(1, Math.min(line, view.state.doc.lines));
   const pos = view.state.doc.line(n).from;
-  view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "start", yMargin: 60 }) });
+  view.dispatch({ selection: { anchor: pos }, effects: scrollTo(pos) });
+  return view.scrollDOM.clientHeight === 0 ? pos : null;
 }
 
 /** Code viewer / editor. ``line`` scrolls the given 1-based line into view
@@ -94,12 +100,18 @@ export function Code(props: {
   // to the selected test while the user typed. A jump asked for while the
   // document is still empty waits until the text arrives.
   const done = useRef("");
+  // Position of a jump made while the editor was hidden, scrolled to as soon
+  // as the editor has a size again (the ResizeObserver below).
+  const pending = useRef<number | null>(null);
+  const observer = useRef<ResizeObserver | null>(null);
+  useEffect(() => () => observer.current?.disconnect(), []);
+  const jump = (view: EditorView, line: number | undefined) => { pending.current = scrollToLine(view, line); };
   const extensions = useMemo(() => [cpp(), baseTheme, EditorView.lineWrapping, ...(props.extra ?? [])], [props.extra]);
   useEffect(() => {
     const view = ref.current?.view;
     if (!view || !props.line || done.current === jumpKey || view.state.doc.length === 0) return;
     done.current = jumpKey;
-    scrollToLine(view, props.line);
+    jump(view, props.line);
   }, [jumpKey, props.value]);
   return (
     <CodeMirror
@@ -111,11 +123,21 @@ export function Code(props: {
       editable={!!props.editable}
       readOnly={!props.editable}
       onChange={props.onChange}
-      onCreateEditor={(view) => requestAnimationFrame(() => {
-        // Scroll again once the new editor is laid out; this counts as the jump.
-        done.current = jumpKeyRef.current;
-        scrollToLine(view, lineRef.current);
-      })}
+      onCreateEditor={(view) => {
+        observer.current?.disconnect();
+        observer.current = new ResizeObserver(() => {
+          const pos = pending.current;
+          if (pos === null || view.scrollDOM.clientHeight === 0) return;
+          pending.current = null;
+          view.dispatch({ effects: scrollTo(Math.min(pos, view.state.doc.length)) });
+        });
+        observer.current.observe(view.dom);
+        requestAnimationFrame(() => {
+          // Scroll again once the new editor is laid out; this counts as the jump.
+          done.current = jumpKeyRef.current;
+          jump(view, lineRef.current);
+        });
+      }}
       basicSetup={{ foldGutter: true, highlightActiveLine: !!props.editable, highlightActiveLineGutter: !!props.editable }}
       className="code"
     />
