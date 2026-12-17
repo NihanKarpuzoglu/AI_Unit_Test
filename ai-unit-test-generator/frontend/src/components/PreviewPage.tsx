@@ -5,12 +5,14 @@
  *          the target code with per-line coverage (clicking a test case
  *          highlights the lines it covers), the pass/fail and coverage
  *          results, the "Run & take coverage" button for re-running edited
- *          tests, the output folder chooser and the "Confirm" button that
- *          saves the tests. The borders between the columns can be dragged.
+ *          tests, the output folder chooser, the "Confirm" button that
+ *          saves the tests and "Save result to database", which stores the
+ *          run in the results database. The borders between the columns can
+ *          be dragged.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, FolderOpen, Info, Loader2, Play, RotateCcw, Save, XCircle,
+  AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Database, FolderOpen, Info, Loader2, Play, RotateCcw, Save, XCircle,
 } from "lucide-react";
 import { api } from "../api";
 import type { JobState, TestCase } from "../types";
@@ -24,9 +26,20 @@ type Tab = "tests" | "coverage" | "build" | "history";
  *  target code moves under the test editor and the results. */
 const NARROW = "(max-width: 1600px)";
 
+/** 75 -> "1 min 15 s", 8.24 -> "8.2 s". */
+const duration = (seconds: number) => {
+  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)} s`;
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)} min ${s % 60} s`;
+};
+
 export default function PreviewPage(props: {
   job: JobState; log: JobState["log"]; dark: boolean; onBack: () => void; onRerunStarted: (job: JobState) => void;
   notify: (kind: "ok" | "error" | "info", text: string) => void;
+  /** File of the results database, shown in the save dialog. */
+  resultsDb: string;
+  /** The result was saved to the results database as this row. */
+  onRecorded: (id: number) => void;
 }) {
   const { job } = props;
   const result = job.result!;
@@ -42,6 +55,10 @@ export default function PreviewPage(props: {
   const [onlyFailed, setOnlyFailed] = useState(false);
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
   const [covJump, setCovJump] = useState<CoverageJump | null>(null);
+  // "Save result to database": the dialog, its note and the saving state.
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [recording, setRecording] = useState(false);
   // Column widths: test editor | target code | results, or (narrow window)
   // test editor | results with the target code below them.
   const narrow = useMediaQuery(NARROW);
@@ -71,6 +88,18 @@ export default function PreviewPage(props: {
       props.notify("ok", `Saved ${r.files?.length ?? 0} files to ${r.output_dir}`);
     } catch (e) { props.notify("error", (e as Error).message); }
   };
+  const record = async () => {
+    setRecording(true);
+    try {
+      const r = await api.recordResult(job.id, note);
+      props.onRecorded(r.id);
+      setRecordOpen(false);
+      props.notify("ok", `${r.updated ? "Updated" : "Saved"} run #${r.id} in the results database`);
+    } catch (e) { props.notify("error", (e as Error).message); }
+    finally { setRecording(false); }
+  };
+  // Rounds in which the model wrote or repaired tests (manual runs excluded).
+  const modelRounds = job.history.filter((h) => h.label !== "manual run");
   const browse = async () => {
     try {
       const path = await api.pickFolder(outDir || job.project_root);
@@ -232,10 +261,14 @@ export default function PreviewPage(props: {
             )}
             {tab === "history" && (
               <table className="table">
-                <thead><tr><th>#</th><th>Step</th><th>Tests</th><th>Pass rate</th><th>Coverage</th></tr></thead>
+                <thead><tr><th>#</th><th>Step</th><th>Tests</th><th>Pass rate</th><th>Coverage</th><th>Time</th></tr></thead>
                 <tbody>
                   {job.history.map((h, i) => (
-                    <tr key={i}><td>{i + 1}</td><td>{h.label}</td><td>{h.build_ok ? `${h.passed}/${h.tests}` : "build error"}</td><td>{h.pass_rate}%</td><td>{h.coverage}%</td></tr>
+                    <tr key={i}><td>{i + 1}</td><td>{h.label}</td><td>{h.build_ok ? `${h.passed}/${h.tests}` : "build error"}</td><td>{h.pass_rate}%</td><td>{h.coverage}%</td>
+                      <td className="nowrap" title={h.run_seconds === undefined ? undefined : `Model ${duration(h.model_seconds ?? 0)}, build and run ${duration(h.run_seconds)}`}>
+                        {h.run_seconds === undefined ? "" : duration((h.model_seconds ?? 0) + h.run_seconds)}
+                      </td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -246,6 +279,13 @@ export default function PreviewPage(props: {
 
       <div className="action-bar">
         <button className="btn" onClick={props.onBack}><ArrowLeft size={15} /> Back to targets</button>
+        <button className="btn" onClick={() => setRecordOpen(true)} disabled={job.busy}
+          title={job.recorded_id
+            ? `Saved in the results database as run #${job.recorded_id}. Click to save it again (updates that row).`
+            : "Store this run's result in the results database to compare runs later"}>
+          {job.recorded_id ? <CheckCircle2 size={15} className="ok-ic" /> : <Database size={15} />}
+          {job.recorded_id ? ` Saved as run #${job.recorded_id}` : " Save result to database"}
+        </button>
         <label className="out-dir grow">
           <span>Save tests to</span>
           <input className="input mono grow" value={outDir} onChange={(e) => setOutDir(e.target.value)} spellCheck={false} />
@@ -267,6 +307,33 @@ export default function PreviewPage(props: {
           footer={<><button className="btn" onClick={() => setConflicts(null)}>Cancel</button><button className="btn danger" onClick={() => confirm(true)}>Replace files</button></>}>
           <p>These files already exist in <code>{outDir}</code> and will be replaced:</p>
           <ul className="plain-list">{conflicts.map((c) => <li key={c}><code>{c}</code></li>)}</ul>
+        </Modal>
+      )}
+
+      {recordOpen && (
+        <Modal title={job.recorded_id ? `Update run #${job.recorded_id} in the results database` : "Save result to the results database"}
+          icon={<Database size={17} />} onClose={() => setRecordOpen(false)}
+          footer={<>
+            <button className="btn" onClick={() => setRecordOpen(false)}>Cancel</button>
+            <button className="btn primary" onClick={record} disabled={recording}>
+              {recording ? <Loader2 size={15} className="spin" /> : <Database size={15} />} {job.recorded_id ? "Update" : "Save"}
+            </button>
+          </>}>
+          <p>The result shown on this page is stored together with the project and target size, the model,
+            the time of each round, the pass and fail counts, the coverage and the names of the failed tests.</p>
+          <dl className="kv">
+            <dt>Project</dt><dd className="ellipsis" title={job.project_root}>{job.project_root}</dd>
+            <dt>Model</dt><dd>{job.provider} / {job.model}</dd>
+            <dt>Rounds</dt><dd>{modelRounds.length}{job.history.length > modelRounds.length ? `, then ${job.history.length - modelRounds.length} run(s) of your edits` : ""}</dd>
+            <dt>Result</dt><dd>{result.tests.passed} of {result.tests.total} tests pass, {result.coverage.percent}% line coverage</dd>
+            <dt>Additional request</dt><dd>{job.user_request ? <span className="pre-line">{job.user_request}</span> : "no"}</dd>
+          </dl>
+          {dirty && <div className="notice warn small">The editor has changes that were not run. They are not part of this result: press "Run &amp; take coverage" first to include them.</div>}
+          <label className="request-box">
+            <span>Note <span className="muted">(optional, for example how useful the tests are)</span></span>
+            <textarea className="input" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
+          </label>
+          {props.resultsDb && <div className="muted small db-path">Database file: <code>{props.resultsDb}</code></div>}
         </Modal>
       )}
     </div>

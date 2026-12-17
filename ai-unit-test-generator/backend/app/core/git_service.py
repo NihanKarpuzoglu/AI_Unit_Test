@@ -3,12 +3,14 @@ File:    backend/app/core/git_service.py
 Project: AI Unit Test Generator
 Purpose: Thin wrapper around the ``git`` command line for the difference
          based option: branches, commits, changed files between two commits,
-         file content at a commit and side-by-side diff rows.
+         file content at a commit and side-by-side diff rows. Also the
+         repository facts (remote, branch, commit) stored with a saved result.
 """
 
 from __future__ import annotations
 
 import difflib
+import re
 import subprocess
 import tarfile
 from pathlib import Path
@@ -71,6 +73,25 @@ def resolve_base(root: str, target: str, base: str | None) -> str:
         return resolve(root, base)
     parent = _git(root, "rev-parse", "--verify", "--quiet", f"{target}^", check=False).strip()
     return parent or EMPTY_TREE
+
+
+def repo_facts(root: str | Path) -> dict:
+    """Remote address, branch, HEAD commit and whether tracked files have
+    uncommitted changes. Used by the results database; failures give ""."""
+    def git(*args: str) -> str:
+        try:
+            return _git(root, *args, check=False).strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    remotes = git("remote").split()
+    url = git("remote", "get-url", "origin" if "origin" in remotes else remotes[0]) if remotes else ""
+    # An https address may carry a user name and token: never store those.
+    url = re.sub(r"(?<=://)[^/@]*@", "", url)
+    branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    return {"url": url, "name": re.split(r"[/:]", url.rstrip("/"))[-1].removesuffix(".git") if url else "",
+            "branch": "" if branch == "HEAD" else branch, "commit": git("rev-parse", "HEAD"),
+            "dirty": bool(git("status", "--porcelain", "--untracked-files=no"))}
 
 
 def is_ancestor(root: str, older: str, newer: str) -> bool:

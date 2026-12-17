@@ -2,8 +2,8 @@
  * File:    frontend/src/components/GeneratePanel.tsx
  * Project: AI Unit Test Generator
  * Purpose: Right panel, lower part: pass/fail rate goal, coverage rate
- *          goal, AI model chooser and the button that starts the
- *          generation of test cases.
+ *          goal, the optional additional request to the model, AI model
+ *          chooser and the button that starts the generation of test cases.
  */
 import { Bot, Play, Settings2, SlidersHorizontal } from "lucide-react";
 import type { Provider } from "../types";
@@ -13,6 +13,8 @@ interface Props {
   coverageGoal: string;
   setPassGoal: (v: string) => void;
   setCoverageGoal: (v: string) => void;
+  userRequest: string;
+  setUserRequest: (v: string) => void;
   defaults: { pass_goal: number; coverage_goal: number };
   providers: Provider[];
   provider: string;
@@ -51,6 +53,12 @@ export default function GeneratePanel(p: Props) {
           </div>
         </label>
       </div>
+
+      <label className="request-box" title="Sent to the model with every prompt (first version and repairs) and stored with a saved result. Leave empty for none.">
+        <span>Additional request to the model <span className="muted">(optional)</span></span>
+        <textarea className="input" rows={2} maxLength={4000} value={p.userRequest} onChange={(e) => p.setUserRequest(e.target.value)}
+          placeholder="For example: use parameterized tests, or test the error paths first" aria-label="Additional request to the model" />
+      </label>
 
       <div className="model-box">
         <div className="model-head">

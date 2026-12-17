@@ -7,7 +7,7 @@
  *          process, not over the network.
  */
 import type {
-  Commit, DiffResult, DiffRow, Health, JobState, ProjectInfo, Provider, SymbolNode, TreeNode,
+  Commit, DiffResult, DiffRow, Health, JobState, ProjectInfo, Provider, RecordResult, SymbolNode, TreeNode,
 } from "./types";
 
 interface Bridge {
@@ -86,4 +86,6 @@ export const api = {
   confirm: (id: string, files: Record<string, string>, output_dir: string, overwrite: boolean) =>
     post<{ saved: boolean; conflicts?: string[]; output_dir: string; files?: string[] }>(
       `/api/jobs/${id}/confirm`, { files, output_dir, overwrite }),
+  /** Save the run's result to the results database (again = update). */
+  recordResult: (id: string, note: string) => post<RecordResult>(`/api/jobs/${id}/record`, { note }),
 };

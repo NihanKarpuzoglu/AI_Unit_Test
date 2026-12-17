@@ -84,6 +84,7 @@ To try everything without any AI, choose the connector **Offline demo (no AI)**.
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | | OpenAI-compatible connector |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | | Anthropic Claude connector (alternative to saving the key in the GUI) |
 | `AIUTG_SETTINGS_FILE` | `<data dir>\model_settings.json` | where the connector settings saved in the GUI are kept |
+| `AIUTG_RESULTS_DB` | `<data dir>\results.db` | the results database (runs saved with **Save result to database**) |
 
 ---
 
@@ -110,7 +111,9 @@ so coding benchmarks are the closest evidence). All ten are in the Ollama librar
 
 - "This machine" models are downloaded with one click in **AI model > Manage** (or `ollama pull <name>`).
   For a normal PC with a 24 GB GPU or a 32 GB Mac, start with **Qwen3.8 27B**.
-- "Ollama cloud" models are open-weight models far too large for a PC; Ollama hosts them. Run `ollama signin` once.
+- "Ollama cloud" models are open-weight models far too large for a PC; Ollama hosts them. Run `ollama signin` once
+  and add usage credits or a paid plan at [ollama.com/plans](https://ollama.com/plans). A free Ollama account is
+  refused with "Add usage credits or subscribe" (checked in December 2026).
   Their weights are public, so you can also serve them yourself and connect through the OpenAI-compatible connector.
 - The list is the file `backend/model_catalog.json`. Edit it to add, remove or rename models.
 
@@ -122,6 +125,34 @@ so coding benchmarks are the closest evidence). All ten are in the Ollama librar
 | OpenAI-compatible | OpenAI, Azure OpenAI, vLLM, LM Studio, OpenRouter, llama.cpp server, ... (set base URL and key) |
 | Anthropic Claude | Claude models (Opus 5.5, Sonnet 5.5, Haiku 5.5, ...) with an Anthropic API key - see below |
 | Offline demo (no AI) | trying the tool: writes simple smoke tests from the function signatures |
+
+### A local model on an ordinary PC
+
+The "this machine" models above need 18 GB or more of graphics memory. On a PC with a small graphics card (or
+none), download a smaller coding model and pick it under **Ollama (local)**:
+
+```powershell
+ollama pull qwen2.5-coder:7b        # about 4.7 GB
+```
+
+- **Give it more context.** With a small graphics card Ollama gives a model only 4,096 tokens of context and cuts
+  off the start of a longer prompt without warning, which drops the tool's instructions. Larger targets and repair
+  rounds need more. Create a variant with a larger context (it reuses the downloaded model, nothing is downloaded
+  again) and pick that one:
+
+  ```powershell
+  "FROM qwen2.5-coder:7b`nPARAMETER num_ctx 16384" | Set-Content Modelfile
+  ollama create qwen2.5-coder:7b-16k -f Modelfile
+  ```
+
+- **Older graphics cards.** If generation stops with `llama-server process has terminated` and Ollama's log
+  (`%LOCALAPPDATA%\Ollama\server.log`) shows `device lost`, the graphics driver crashed while loading the model.
+  Add the line `PARAMETER num_gpu 0` to the Modelfile so the model runs on the processor only, or update the
+  graphics driver.
+- **What to expect.** On a laptop with an Intel i7-8750H, running on the processor only, `qwen2.5-coder:7b` wrote
+  13 tests for `src/math_utils.c` of the sample project in 19 minutes (4 rounds of about 3-5 minutes): 12 passed
+  and line coverage was 90%. The failing test had a wrong expectation that the model did not fix. Small models
+  write weaker tests than the large ones; review them on the preview page.
 
 ### Connecting Anthropic Claude
 
@@ -202,12 +233,17 @@ The full guide is inside the app. In short:
    - Difference based: choose a target commit and optionally an older base commit (default: the previous commit);
      the changed files are listed and shown side by side (base left, target right). The checkbox
      **Add all differences to the target list** adds every changed source file except test files.
-3. Set the **pass rate goal** (empty = 100 %) and **coverage goal** (empty = 85 %), choose a model, press
-   **Generate test cases**.
+3. Set the **pass rate goal** (empty = 100 %) and **coverage goal** (empty = 85 %), optionally type an
+   **Additional request to the model** (for example "use parameterized tests"), choose a model, press
+   **Generate test cases**. The request is sent with every prompt, the first version and each repair; the tool's
+   fixed rules (one GoogleTest file, no `main()`) still apply.
 4. On the **preview page** read and edit the tests, press **Run & take coverage** as often as you like,
    choose the output folder (default `tests/ai_generated` in the project) and press **Confirm**.
    The **Target code** section shows the target sources with per-line coverage; clicking a test on the
-   **Tests** tab jumps to the first line it covers and highlights its lines in a separate colour.
+   **Tests** tab jumps to the first line it covers and highlights its lines in a separate colour. The **History**
+   tab shows the result and time of every round.
+5. Optionally press **Save result to database** to keep the run for later comparison (see
+   [Results database](#results-database)).
 
 Confirm writes the test files, a `CMakeLists.txt` that builds them, `TEST_REPORT.md` and `coverage_report.json`.
 
@@ -236,6 +272,59 @@ Confirm writes the test files, a `CMakeLists.txt` that builds them, `TEST_REPORT
 6. The preview opens when both goals are met. If they are still missed after the last repair round, the
    preview opens with the **current result and a notice** saying what is missing.
 
+### Results database
+
+**Save result to database** on the preview page stores the run as one row of the table `runs` in a SQLite file,
+`%LOCALAPPDATA%\AIUnitTestGenerator\results.db` (change it with `AIUTG_RESULTS_DB`). The save dialog shows what
+will be stored and takes an optional note. The result shown on the page is saved: after **Run & take coverage** it
+includes your edits (`tests_edited_by_user` = `yes`), and edits that were not run are left out. Saving the same run
+again updates its row; the button then reads **Saved as run #N**. Runs are only stored when you press the button.
+
+Open the file with any SQLite tool, for example the free DB Browser for SQLite. To get a CSV file for Excel
+(in Excel use **Data > From Text/CSV**), run this in PowerShell; it writes `results.csv` into the current folder:
+
+```powershell
+& "$env:LOCALAPPDATA\AIUnitTestGenerator\venv\Scripts\python.exe" -c "import sqlite3, csv, os; con = sqlite3.connect(os.path.expandvars(r'%LOCALAPPDATA%\AIUnitTestGenerator\results.db')); cur = con.execute('SELECT * FROM runs'); f = open('results.csv', 'w', newline='', encoding='utf-8-sig'); w = csv.writer(f); w.writerow([c[0] for c in cur.description]); w.writerows(cur); f.close()"
+```
+
+Lists are stored as JSON text, yes/no values as `yes`/`no`, times in seconds, rates in percent.
+
+| Column | Meaning |
+| --- | --- |
+| `id`, `job_id` | row number (the "run #" in the GUI) and the run's internal id |
+| `saved_at`, `started_at`, `finished_at` | when the result was saved, and when the generation started and ended (local time) |
+| `tool_version`, `note` | version of this tool; the note typed in the save dialog |
+| `project_name`, `project_path` | name and path of the project folder |
+| `repo_name`, `repo_url`, `repo_branch`, `repo_commit` | git remote (`origin`) name and address (a user name or token in it is removed), branch and commit; empty without `.git` |
+| `repo_uncommitted_changes` | `yes` when tracked files had uncommitted changes, so the tested code is not exactly `repo_commit` |
+| `project_source_files`, `project_lines` | the project's C/C++ source and header files and their lines (all lines, blank and comment lines included) |
+| `project_test_files`, `project_test_lines` | how many of those are the project's own test files, and their lines |
+| `option`, `target_commit`, `base_commit` | `source` or `diff`, and the commits of the difference based option |
+| `targets`, `target_count` | the target list (kind, name, file) and its length |
+| `target_files`, `target_lines` | files and source lines the targets stand for: a header declaration brings in its definition, a class its member functions; a line counts once |
+| `target_executable_lines` | target lines gcov counts as executable, the base of the coverage rate |
+| `connector`, `model`, `temperature` | the AI connector and model, and the sampling temperature of the requests |
+| `user_request_given`, `user_request` | whether an additional request was sent to the model (`yes`/`no`), and its text |
+| `pass_goal`, `coverage_goal`, `max_repair_rounds` | the goals and the repair round limit |
+| `compiler`, `cxx_std`, `build_settings`, `host` | compiler version, C++ standard, all build settings, and the operating system and processor |
+| `total_seconds` | from **Generate test cases** to the end of the generation (runs of your edits not included) |
+| `prepare_seconds` | analysing the targets and building the project before the first model request |
+| `model_seconds`, `build_run_seconds` | waiting for the model, and building, running and measuring the tests, summed over all rounds |
+| `rounds` | rounds in which the model wrote (round 1) or repaired the tests |
+| `round_seconds` | time of each round, model plus build and run |
+| `rounds_detail` | per round: model time, run time, build OK, tests, passed, pass rate, coverage |
+| `stop_reason` | `goals met`, `repair rounds used up`, `the model returned the same tests again` or `nothing the model could be asked to repair` |
+| `goals_met`, `pass_goal_met`, `coverage_goal_met`, `build_ok` | `yes`/`no` for the saved result |
+| `test_files`, `test_code_lines` | the generated test files and their lines |
+| `tests_total`, `tests_passed`, `tests_failed` | test cases of the saved result |
+| `pass_rate`, `fail_rate` | percent of the tests that passed and failed |
+| `line_coverage`, `covered_lines` | gcov line coverage of the targets in percent, and the covered lines |
+| `failed_tests` | names of the failed tests (`Suite.Test`) |
+| `test_program_crashed` | `yes` when the test program crashed or hung and every test was run on its own |
+| `possible_bugs_flagged` | `// POSSIBLE BUG:` comments: places where the model thought the code under test looks wrong |
+| `first_build_ok`, `first_pass_rate`, `first_line_coverage` | result of the model's first version, before any repair |
+| `tests_edited_by_user`, `manual_runs` | `yes` when the saved result comes from your edited tests, and how often you pressed **Run & take coverage** |
+
 ---
 
 ## 4. Project layout
@@ -255,12 +344,13 @@ backend/
       process.py             child-process options (no console windows on Windows)
       cpp_parser.py          classes/functions of C/C++ files (tree-sitter)
       project.py             files on disk or at a commit, search
-      git_service.py         branches, commits, differences, side-by-side rows
+      git_service.py         branches, commits, differences, side-by-side rows, repository facts
       targets.py             target list -> source line regions, test file groups
       gtest_setup.py         finds or builds GoogleTest
       test_runner.py         build, run, gcov coverage over the targets
       prompts.py             instructions sent to the model
       generator.py           the generate / run / repair job, re-run, confirm
+      results_db.py          the results database (SQLite) behind "Save result to database"
     providers/               AI connectors (base.py = the standard interface)
   tests/                     automated backend tests + fake AI server
 frontend/
@@ -302,9 +392,10 @@ python run.py --dev http://localhost:5173 --debug
 - **Test quality depends on the model.** Passing tests and high coverage do not prove the assertions are
   meaningful; review them on the preview page. The offline demo writes smoke tests only.
 - **Verification status:** the build/run/coverage engine, both options, the GUI and the repair loop are
-  covered by automated tests. The Ollama, OpenAI-compatible and Anthropic connectors were tested against a
-  local fake server, not against the real services. The backend tests pass on Windows (MSYS2 GCC 14) and in
-  WSL Ubuntu.
+  covered by automated tests. The Ollama, OpenAI-compatible and Anthropic connectors are tested against a
+  local fake server. The Ollama connector was also run against a real Ollama 0.40 with `qwen2.5-coder:7b`
+  (December 2026); the OpenAI-compatible and Anthropic connectors were not tested against the real services.
+  The backend tests pass on Windows (MSYS2 GCC 14) and in WSL Ubuntu.
 - **Platform:** the desktop app targets Windows. `run.py` uses pywebview, which can also open a window on
   Linux or macOS if that system's web view libraries are installed, but that was not tested.
 - **Security:** the tool compiles and runs generated code (the model's tests) on your PC. Review what you

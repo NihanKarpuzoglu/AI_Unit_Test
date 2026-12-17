@@ -31,7 +31,8 @@ def create_app() -> FastAPI:
                 "defaults": {"pass_goal": config.DEFAULT_PASS_GOAL, "coverage_goal": config.DEFAULT_COVERAGE_GOAL,
                              "max_rounds": config.DEFAULT_MAX_ROUNDS, "cxx": config.DEFAULT_CXX,
                              "cc": config.DEFAULT_CC, "gcov": config.DEFAULT_GCOV,
-                             "test_subdir": config.DEFAULT_TEST_SUBDIR}}
+                             "test_subdir": config.DEFAULT_TEST_SUBDIR},
+                "results_db": str(config.RESULTS_DB)}
 
     @app.exception_handler(Exception)
     async def unexpected(_: Request, exc: Exception):

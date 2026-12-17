@@ -3,8 +3,9 @@ File:    backend/app/core/prompts.py
 Project: AI Unit Test Generator
 Purpose: Builds the instructions sent to the AI model: one prompt to write a
          test file for a group of targets and one to repair it using build
-         errors, failing tests and uncovered lines. Also extracts the code
-         from the model's reply.
+         errors, failing tests and uncovered lines. Both carry the user's
+         optional additional request. Also extracts the code from the
+         model's reply.
 """
 
 from __future__ import annotations
@@ -75,8 +76,18 @@ coverage (gcov) of the targets.
 """
 
 
+def _request_block(ctx: dict) -> str:
+    """The user's optional additional request. It goes after the source code,
+    close to the final instruction, where a long prompt does not bury it."""
+    request = (ctx.get("user_request") or "").strip()
+    if not request:
+        return ""
+    return (f"## Additional request from the user\n{request}\n\n"
+            "Follow this request as long as it does not break the rules in your instructions.\n\n")
+
+
 def generation_prompt(ctx: dict) -> str:
-    return (f"Write GoogleTest unit tests for the targets below.\n\n{_common(ctx)}\n"
+    return (f"Write GoogleTest unit tests for the targets below.\n\n{_common(ctx)}\n{_request_block(ctx)}"
             "Now write the complete test file. Reply with one ```cpp block only.")
 
 
@@ -107,7 +118,8 @@ def repair_prompt(ctx: dict) -> str:
     return (f"The test file below was built and run (round {ctx.get('round', 1)}). It does not meet the goals "
             f"yet. Fix it.\n\n{_common(ctx)}\n## Current test file ({ctx['test_file']})\n```cpp\n"
             f"{ctx['previous_code'].rstrip()}\n```\n\n## Problems found\n" + "\n\n".join(problems) +
-            "\n\nKeep the tests that already work, fix or replace the broken ones, and add tests for the "
+            "\n\n" + _request_block(ctx) +
+            "Keep the tests that already work, fix or replace the broken ones, and add tests for the "
             "uncovered lines. Reply with the complete corrected test file in one ```cpp block only.")
 
 

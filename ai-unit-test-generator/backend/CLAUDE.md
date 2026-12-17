@@ -36,6 +36,13 @@
   `test_runner._project_sources` all use it. Extend the rules there, not in a copy, and add cases to
   `test_project_test_files_are_recognised`.
 
+- **Results database** (`app/core/results_db.py`): one row per run the user saves with "Save result to database",
+  SQLite file `config.RESULTS_DB`. To add a field, append it to `COLUMNS` (an existing file gets the column through
+  `ALTER TABLE` on the next save), fill it in `record_for()` and add it to the README "Results database" table.
+  Never rename or drop a column: users' files already hold data. Round times come from the history entries
+  (`model_seconds`, `run_seconds`) and `job.unrun_round`, so keep those when changing the generation loop.
+  Tests must point `config.RESULTS_DB` at a temp file (monkeypatch), never at the user's real database.
+
 ## AI connectors (`app/providers/`)
 
 - Every non-abstract `AIProvider` subclass with an `id`, in any module of this folder, is registered

@@ -13,6 +13,9 @@ AIUTG_GTEST_ROOT    Prefix of an existing GoogleTest install (include/, lib/).
 AIUTG_CXX / AIUTG_CC / AIUTG_GCOV
                     Default C++ compiler, C compiler and gcov program
                     (default g++ / gcc / gcov).
+AIUTG_RESULTS_DB    SQLite file of the results database, where runs saved
+                    from the preview page are kept (default results.db in
+                    the data folder).
 """
 
 from __future__ import annotations
@@ -31,6 +34,8 @@ def _default_data_dir() -> Path:
 DATA_DIR = Path(os.environ.get("AIUTG_DATA_DIR", "") or _default_data_dir()).expanduser()
 JOBS_DIR = DATA_DIR / "jobs"
 CACHE_DIR = DATA_DIR / "cache"
+# Runs saved with "Save result to database" on the preview page.
+RESULTS_DB = Path(os.environ.get("AIUTG_RESULTS_DB", "") or DATA_DIR / "results.db").expanduser()
 
 GTEST_ROOT = os.environ.get("AIUTG_GTEST_ROOT", "")
 GTEST_VERSION = "1.17.0"

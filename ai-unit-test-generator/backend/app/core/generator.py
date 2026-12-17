@@ -29,6 +29,7 @@ from .targets import ResolvedTarget, Target, group_into_test_files, resolve
 from .test_runner import BuildSettings, Workspace
 
 _MAX_CONTEXT_CHARS = 120_000
+MAX_USER_REQUEST = 4000
 _HEADER_EXT = (".h", ".hpp", ".hh", ".hxx")
 
 
@@ -55,7 +56,16 @@ class Job:
         self.goals_met = False
         self.info = ""
         self.created = time.time()
+        self.finished = 0.0              # when the generation (not a later manual run) ended
+        self.prepare_seconds = 0.0       # analysis and project build before the first model call
+        self.stop_reason = ""
+        # A last repair round whose tests were not run (the model returned the
+        # same tests); it has no history entry but its model time counts.
+        self.unrun_round: dict | None = None
+        self.recorded_id: int | None = None   # row in the results database, once saved
         self.dir = config.JOBS_DIR / self.id
+        self.source_root: Path | None = None
+        self.resolved: list[ResolvedTarget] = []
         self.workspace: Workspace | None = None
         self.contexts: dict[str, dict] = {}
         self._cancel = threading.Event()
@@ -94,7 +104,8 @@ class Job:
                     "log_size": len(self.log), "history": self.history, "error": self.error,
                     "mode": self.params["mode"], "project_root": self.params["project_root"],
                     "default_output_dir": self.params["default_output_dir"],
-                    "provider": self.params["provider"], "model": self.params["model"]}
+                    "provider": self.params["provider"], "model": self.params["model"],
+                    "user_request": self.params["user_request"], "recorded_id": self.recorded_id}
         if self.status == "done" and self.result is not None:
             data.update(files=self.files, result=self.result, goals=self.goals(self.result),
                         goals_met=self.goals_met, info=self.info)
@@ -135,6 +146,8 @@ class JobManager:
             "max_rounds": max(0, min(20, int(body.get("max_rounds", config.DEFAULT_MAX_ROUNDS)))),
             "settings": BuildSettings.from_dict(body.get("settings")),
             "default_output_dir": str(root / config.DEFAULT_TEST_SUBDIR),
+            # Optional extra instructions typed by the user; sent with every prompt.
+            "user_request": str(body.get("user_request") or "").strip()[:MAX_USER_REQUEST],
         }
         if mode == "diff":
             if not git_service.is_repo(root):
@@ -215,10 +228,14 @@ def _clean_files(files: dict[str, str] | None) -> dict[str, str]:
     return clean
 
 
-def _history_entry(n: int, result: dict, label: str) -> dict:
+def _history_entry(n: int, result: dict, label: str, model_seconds: float = 0.0) -> dict:
+    """One row of the History tab. ``model_seconds`` is the time the model took
+    to write or repair the tests, ``run_seconds`` the time to build, run and
+    measure them."""
     return {"round": n, "label": label, "build_ok": result["build"]["ok"],
             "tests": result["tests"]["total"], "passed": result["tests"]["passed"],
-            "pass_rate": result["tests"]["pass_rate"], "coverage": result["coverage"]["percent"]}
+            "pass_rate": result["tests"]["pass_rate"], "coverage": result["coverage"]["percent"],
+            "model_seconds": round(model_seconds, 1), "run_seconds": result.get("duration", 0.0)}
 
 
 def _goal_message(job: Job, result: dict, manual: bool = False) -> str:
@@ -245,6 +262,7 @@ def _goal_message(job: Job, result: dict, manual: bool = False) -> str:
 def _run_job(job: Job) -> None:
     try:
         _generate(job)
+        job.finished = time.time()
         job.status = "done"
         job.set_phase("Finished")
     except Cancelled:
@@ -274,11 +292,13 @@ def _generate(job: Job) -> None:
     else:
         source_root = root
     view = SourceView(source_root)
+    job.source_root = source_root
     job.check()
 
     # 2. Resolve the target list to line regions and group it into test files.
     job.set_phase("Analysing the target list")
     resolved = resolve(view, p["targets"])
+    job.resolved = resolved
     groups = group_into_test_files(resolved)
     job.say(f"{len(p['targets'])} target(s) -> {len(groups)} test file(s): " + ", ".join(groups))
 
@@ -309,7 +329,9 @@ def _generate(job: Job) -> None:
                                 f"Reply started with: {reply[:200]!r}")
         return code
 
-    def ask_all(names: list[str], task: str, feedback: dict[str, dict] | None = None) -> None:
+    def ask_all(names: list[str], task: str, feedback: dict[str, dict] | None = None) -> float:
+        """Ask for all test files; return the seconds the model took."""
+        started = time.time()
         with ThreadPoolExecutor(max_workers=min(4, len(names))) as pool:
             futures = {n: pool.submit(ask, n, task, (feedback or {}).get(n), job.files.get(n, ""))
                        for n in names}
@@ -318,11 +340,13 @@ def _generate(job: Job) -> None:
                 job.say(f"  {n}: {'written' if task == 'generate' else 'revised'} "
                         f"({job.files[n].count('TEST')} tests)")
                 job.check()
+        return time.time() - started
 
     # 4. First generation.
     job.round = 1
+    job.prepare_seconds = round(time.time() - job.created, 1)
     job.set_phase(f"Asking {provider.label} ({p['model']}) to write the tests")
-    ask_all(list(groups), "generate")
+    model_seconds = ask_all(list(groups), "generate")
 
     # 5. Run, check goals, repair. Repeat.
     while True:
@@ -330,8 +354,8 @@ def _generate(job: Job) -> None:
         job.set_phase(f"Round {job.round}: building and running the tests")
         result = ws.run(job.files, job.say)
         goals = job.goals(result)
-        job.history.append(_history_entry(job.round, result,
-                                          "first version" if job.round == 1 else f"repair {job.round - 1}"))
+        label = "first version" if job.round == 1 else f"repair {job.round - 1}"
+        job.history.append(_history_entry(job.round, result, label, model_seconds))
         job.say(f"Round {job.round}: {result['tests']['passed']}/{result['tests']['total']} tests pass "
                 f"({result['tests']['pass_rate']:g}%), target coverage {result['coverage']['percent']:g}%"
                 + ("" if result["build"]["ok"] else ", build errors"))
@@ -339,11 +363,13 @@ def _generate(job: Job) -> None:
         if goals["met"]:
             job.goals_met = True
             job.info = ""
+            job.stop_reason = "goals met"
             job.say("Goals are met", "phase")
             return
         if job.round > job.max_rounds:
             job.goals_met = False
             job.info = _goal_message(job, result)
+            job.stop_reason = "repair rounds used up"
             job.say("Repair rounds used up - showing the current result", "phase")
             return
 
@@ -351,15 +377,20 @@ def _generate(job: Job) -> None:
         if not feedback:
             job.goals_met = False
             job.info = _goal_message(job, result)
+            job.stop_reason = "nothing the model could be asked to repair"
             return
         before = dict(job.files)
         job.round += 1
         job.set_phase(f"Round {job.round}: asking the model to repair {len(feedback)} test file(s)")
-        ask_all(list(feedback), "repair", feedback)
+        model_seconds = ask_all(list(feedback), "repair", feedback)
         if job.files == before:
             job.say("The model returned the same tests again - stopping early")
             job.goals_met = False
             job.info = _goal_message(job, result)
+            job.stop_reason = "the model returned the same tests again"
+            job.unrun_round = {"round": job.round, "label": f"repair {job.round - 1}",
+                               "model_seconds": round(model_seconds, 1), "run_seconds": 0.0,
+                               "note": "same tests as the round before, not run again"}
             return
 
 
@@ -417,6 +448,7 @@ def _context(job: Job, view: SourceView, ws: Workspace, test_file: str, items: l
         "sources": sources, "headers": headers, "c_headers": c_headers,
         "cxx_std": job.params["settings"].cxx_std,
         "pass_goal": job.params["pass_goal"], "coverage_goal": job.params["coverage_goal"],
+        "user_request": job.params["user_request"],
     }
 
 

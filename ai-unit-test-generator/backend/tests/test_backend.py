@@ -4,13 +4,15 @@ Project: AI Unit Test Generator
 Purpose: Automated tests of the backend: C/C++ symbol parsing, git
          differences, target resolution, the build/run/coverage engine and
          complete generation jobs through every connector type (against a
-         fake AI server).  Run from the project root:  python -m pytest backend/tests
+         fake AI server), and the results database.
+         Run from the project root:  python -m pytest backend/tests
 """
 
 from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -136,6 +138,61 @@ def test_unreachable_goal_returns_current_result_with_notice(sample):
     snap = wait(job)
     assert snap["status"] == "done" and not snap["goals_met"]
     assert "coverage is" in snap["info"] and snap["files"]
+
+
+def test_result_is_saved_to_results_database(sample, monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.core import prompts, results_db
+    from app.main import create_app
+
+    monkeypatch.setattr(config, "RESULTS_DB", tmp_path / "results.db")
+    request = "Write one TEST per function."
+    job = manager.start({"project_root": sample, "provider": "demo", "user_request": request,
+                         "targets": [{"kind": "file", "file": "src/math_utils.c"}]})
+    snap = wait(job)
+    assert snap["status"] == "done", snap["error"]
+    assert snap["user_request"] == request and request in prompts.generation_prompt(job.contexts["test_math_utils.cpp"])
+    assert all(h["model_seconds"] >= 0 and h["run_seconds"] > 0 for h in snap["history"])
+
+    # The user adds a failing test and runs it; saving twice updates the same row.
+    edited = {n: c + "\nTEST(Manual, Fails) { EXPECT_EQ(1, 2); }\n" for n, c in snap["files"].items()}
+    manager.rerun(job, edited)
+    wait(job)
+    client = TestClient(create_app())
+    first = client.post(f"/api/jobs/{job.id}/record", json={"note": "first try"}).json()
+    second = client.post(f"/api/jobs/{job.id}/record", json={"note": "checked by hand"}).json()
+    assert first["saved"] and not first["updated"] and second["updated"] and second["id"] == first["id"]
+
+    [row] = results_db.rows()
+    assert row["project_name"] == Path(sample).name and row["repo_branch"] == "main" and len(row["repo_commit"]) == 40
+    assert row["repo_uncommitted_changes"] == "no" and row["option"] == "source"
+    assert (row["connector"], row["user_request_given"], row["user_request"]) == ("demo", "yes", request)
+    assert row["note"] == "checked by hand" and row["tests_edited_by_user"] == "yes" and row["manual_runs"] == 1
+    assert json.loads(row["failed_tests"]) == ["Manual.Fails"] and row["tests_failed"] == 1
+    assert row["pass_rate"] + row["fail_rate"] == pytest.approx(100)
+    assert row["rounds"] == len(json.loads(row["round_seconds"])) == len(json.loads(row["rounds_detail"])) >= 1
+    assert row["stop_reason"] == "goals met" and row["first_build_ok"] == "yes"
+    source_lines = len(Path(sample, "src", "math_utils.c").read_text().splitlines())
+    assert (row["target_count"], row["target_files"], row["target_lines"]) == (1, 1, source_lines)
+    assert row["project_lines"] > row["target_lines"] > row["target_executable_lines"] > 0
+    assert row["model_seconds"] + row["build_run_seconds"] <= row["total_seconds"] + 0.3
+
+
+def test_results_database_gains_new_columns(monkeypatch, tmp_path):
+    from app.core import results_db
+
+    db = tmp_path / "old.db"
+    with sqlite3.connect(db) as con:  # a file written by an older version of the tool
+        con.execute("CREATE TABLE runs (id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT UNIQUE, model TEXT)")
+        con.execute("INSERT INTO runs (job_id, model) VALUES ('old', 'm')")
+    con.close()
+    monkeypatch.setattr(config, "RESULTS_DB", db)
+    results_db.save({"job_id": "new", "model": "n", "failed_tests": ["A.b"], "goals_met": True})
+    rows = results_db.rows()
+    assert [r["job_id"] for r in rows] == ["old", "new"]
+    assert set(rows[0]) == {"id", *(name for name, _ in results_db.COLUMNS)}
+    assert rows[1]["failed_tests"] == '["A.b"]' and rows[1]["goals_met"] == "yes"
 
 
 @pytest.mark.parametrize("provider_id", ["ollama", "open-models", "openai", "anthropic"])

@@ -5,7 +5,8 @@ Purpose: The ten open-source models that ship out of the box. The list is
          read from ``backend/model_catalog.json`` and every model is served
          through Ollama: "local" models run on your machine (one-click
          download from the GUI), "cloud" models are open-weight models too
-         big for a PC that Ollama hosts after ``ollama signin``.
+         big for a PC that Ollama hosts after ``ollama signin`` (they also
+         need Ollama usage credits or a paid plan).
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ class OpenModelsProvider(OllamaProvider):
     id = "open-models"
     label = "Open-source models (top 10)"
     description = ("Ten of the newest open-source coding models, ready to pick. They run through Ollama: "
-                   "local ones are downloaded to this machine, cloud ones need 'ollama signin'.")
+                   "local ones are downloaded to this machine, cloud ones need 'ollama signin' and Ollama credits or a paid plan.")
     allow_custom_model = False
 
     def __init__(self) -> None:

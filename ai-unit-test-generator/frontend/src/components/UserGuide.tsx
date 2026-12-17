@@ -18,7 +18,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <li><b>Project</b> - choose the folder of your project.</li>
           <li><b>Target list</b> - add the source files, classes and functions you want tests for.</li>
           <li><b>Generate</b> - set the goals, pick a model and press <i>Generate test cases</i>.</li>
-          <li><b>Preview</b> - read and edit the tests, run them again, then <i>Confirm</i> to save.</li>
+          <li><b>Preview</b> - read and edit the tests, run them again, then <i>Confirm</i> to save them. <i>Save result to database</i> keeps the run's numbers for comparing runs later.</li>
         </ol>
         <p>There are two ways to pick what to test: the <b>source code based</b> option works on the files as they are on disk; the <b>difference based</b> option works on what changed between git commits.</p>
         <p><b>Moving between steps:</b> the four step names at the top are buttons. Click one to go back to that step - for example from the preview to the <b>Target list</b>, and then to <b>Preview</b> again without generating anew. <b>Generate</b> shows the progress and log of the last generation. A step you have not reached yet is greyed out.</p>
@@ -89,10 +89,11 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <>
         <p><b>Pass rate goal</b> - share of the generated tests that must pass. Empty means <b>100 %</b>.</p>
         <p><b>Coverage goal</b> - line coverage of the target list that must be reached. Empty means <b>85 %</b>.</p>
+        <p><b>Additional request to the model</b> (optional) - your own instructions, for example "use parameterized tests" or "test the error paths first". They are sent with every request to the model, the first version and each repair, and stored with a result you save to the results database. The tool's fixed rules (one GoogleTest file, no <code>main()</code>) still apply.</p>
         <p><b>AI model</b> - choose a connector and a model. Press <b>Manage</b> to set things up:</p>
         <ul>
-          <li><b>Open-source models (top 10)</b> - ten current open-source coding models served through <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama</a>. "This machine" models are downloaded with one click (check the size first). "Ollama cloud" models are too large for a PC and are hosted by Ollama; run <code>ollama signin</code> once.</li>
-          <li><b>Ollama (local)</b> - any other model you pulled with Ollama.</li>
+          <li><b>Open-source models (top 10)</b> - ten current open-source coding models served through <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama</a>. "This machine" models are downloaded with one click (check the size first). "Ollama cloud" models are too large for a PC and are hosted by Ollama; run <code>ollama signin</code> once and add usage credits or a paid plan at <a href="https://ollama.com/plans" target="_blank" rel="noreferrer">ollama.com/plans</a> (a free account is refused).</li>
+          <li><b>Ollama (local)</b> - any other model you pulled with Ollama, for example a smaller coding model such as <code>qwen2.5-coder:7b</code> for a PC with a small graphics card. README section 2 "A local model on an ordinary PC" explains how to give it enough context.</li>
           <li><b>OpenAI-compatible</b> - enter an API key (and server address if needed).</li>
           <li><b>Anthropic Claude</b> - connect once with an Anthropic API key:
             <ol>
@@ -135,11 +136,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <li><b>Tests</b> - every test with its result. <b>Click a test</b> to jump to the first target line it covers: the lines that test covers turn <span style={{ background: "var(--cov-sel-bg)" }}>blue</span>, lines covered only by other tests stay green. Click it again to clear. The arrow shows why a failed test failed; the file:line link jumps to the test in the editor.</li>
           <li><b>Coverage</b> - coverage per target and the line numbers not covered yet.</li>
           <li><b>Build</b> - compiler and linker messages and the activity log.</li>
-          <li><b>History</b> - results of every round and every run of yours.</li>
+          <li><b>History</b> - results and time of every round and every run of yours (hover the time to see the model's share).</li>
         </ul>
         <p>You can <b>edit the tests</b> freely. Press <b>Run &amp; take coverage</b> to build and run them with your edits and refresh all results; repeat as often as you like. A dot on a tab marks a file edited since the last run.</p>
         <p><b>Save tests to</b> shows the folder for the test files. The default is <code>tests/ai_generated</code> inside the project; use <b>Browse</b> to pick or create another one.</p>
         <p>Press <b>Confirm</b> to save. The folder receives the test files with your edits, a <code>CMakeLists.txt</code> to build them, <code>TEST_REPORT.md</code> and <code>coverage_report.json</code>. Existing files are replaced only after you agree.</p>
+        <p>Press <b>Save result to database</b> to keep this run for later comparison. It stores the project and target size, the model, your additional request, the time of each round, the pass and fail counts, the coverage and the names of the failed tests, plus an optional note. The result shown on the page is saved: after <b>Run &amp; take coverage</b> it includes your edits (marked as edited), and edits not run yet are left out. The button then reads <b>Saved as run #N</b>; pressing it again updates that row. README section 3 "Results database" lists every column.</p>
       </>
     ),
   },
@@ -149,6 +151,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <>
         <ul>
           <li><b>"Ollama is not reachable"</b> - install and start Ollama, or change the server address under <i>Manage</i>.</li>
+          <li><b>"Add usage credits or subscribe"</b> - Ollama cloud models need credits or a paid plan on <a href="https://ollama.com/plans" target="_blank" rel="noreferrer">ollama.com/plans</a>, or use a local model.</li>
+          <li><b>"llama-server process has terminated"</b> - Ollama could not load the model. If <code>%LOCALAPPDATA%\Ollama\server.log</code> shows <code>device lost</code>, the graphics driver crashed: run the model on the processor only (README section 2, "Older graphics cards") or update the driver.</li>
           <li><b>A target file "did not compile and is left out"</b> - add missing include folders, defines or libraries in <i>Build settings</i>.</li>
           <li><b>Link errors about missing symbols</b> - the project needs a library: add <code>-l…</code> flags in <i>Build settings</i>.</li>
           <li><b>Coverage shows n/a</b> - the target has no executable lines in the build (for example a header with only declarations whose implementation is missing).</li>

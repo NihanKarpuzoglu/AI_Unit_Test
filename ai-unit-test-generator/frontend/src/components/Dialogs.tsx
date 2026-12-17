@@ -152,7 +152,8 @@ export function ModelDialog(props: { providers: Provider[]; reload: () => Promis
           {provider.id === "open-models" && (
             <p className="muted small">
               These models need <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama</a> running on the server address above.
-              Local models are downloaded once; cloud models are open-weight models hosted by Ollama and need <code>ollama signin</code>.
+              Local models are downloaded once; cloud models are open-weight models hosted by Ollama and need <code>ollama signin</code> plus
+              usage credits or a paid plan (<a href="https://ollama.com/plans" target="_blank" rel="noreferrer">ollama.com/plans</a>).
               The list lives in <code>backend/model_catalog.json</code>.
             </p>
           )}

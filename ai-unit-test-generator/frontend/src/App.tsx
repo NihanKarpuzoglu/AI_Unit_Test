@@ -58,6 +58,7 @@ export default function App() {
   const [symbolCache, setSymbolCache] = useState<Record<string, SymbolNode[]>>({});
   const [passGoal, setPassGoal] = useState("");
   const [coverageGoal, setCoverageGoal] = useState("");
+  const [userRequest, setUserRequest] = useState("");
   const [settings, setSettings] = useState<BuildSettings>({
     cxx: "", cc: "", gcov: "", cxx_std: "c++17", include_dirs: "", extra_flags: "", exclude: "", build_scope: "all", test_timeout: 120, max_rounds: 5,
   });
@@ -232,7 +233,7 @@ export default function App() {
       const started = await api.startJob({
         project_root: project.root, mode, targets, target_commit: mode === "diff" ? targetCommit : "", base_commit: mode === "diff" ? baseCommit : "",
         pass_goal: passGoal === "" ? null : passGoal, coverage_goal: coverageGoal === "" ? null : coverageGoal,
-        provider, model, max_rounds: settings.max_rounds, settings,
+        provider, model, max_rounds: settings.max_rounds, settings, user_request: userRequest.trim(),
       });
       logSize.current = started.log_size;
       jobStatus.current = started.status;
@@ -368,6 +369,7 @@ export default function App() {
             <div className="side">
               <TargetList targets={targets} symbols={symbolCache} onRemove={removeTargets} onClear={() => setTargets([])} onOpen={select} />
               <GeneratePanel passGoal={passGoal} coverageGoal={coverageGoal} setPassGoal={setPassGoal} setCoverageGoal={setCoverageGoal}
+                userRequest={userRequest} setUserRequest={setUserRequest}
                 defaults={health?.defaults ?? { pass_goal: 100, coverage_goal: 85 }} providers={providers} provider={provider} model={model}
                 setProvider={setProvider} setModel={setModel} openModels={() => setDialog("models")} openBuild={() => setDialog("build")}
                 canGenerate={!why} why={why} onGenerate={generate} starting={starting} />
@@ -384,6 +386,7 @@ export default function App() {
 
       {view === "preview" && job && job.result && (
         <PreviewPage key={job.id} job={job} log={log} dark={dark} onBack={() => setView("workspace")} notify={notify}
+          resultsDb={health?.results_db ?? ""} onRecorded={(id) => setJob((j) => (j ? { ...j, recorded_id: id } : j))}
           onRerunStarted={(j) => { logSize.current = j.log_size; jobStatus.current = j.status; setLog(j.log); setJob(j); }} />
       )}
 

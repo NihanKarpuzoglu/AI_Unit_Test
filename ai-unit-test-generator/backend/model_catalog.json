@@ -1,7 +1,7 @@
 {
   "_file": "backend/model_catalog.json",
   "_project": "AI Unit Test Generator",
-  "_purpose": "The ten open-source (open-weight) models shipped out of the box for unit test generation. Chosen in November 2026 from the newest releases by their coding benchmark results; all are served through Ollama. 'local' models are downloaded to your machine, 'cloud' models are open-weight models too large for a PC that Ollama hosts (needs 'ollama signin'). Edit this file to change the list; restart the app afterwards.",
+  "_purpose": "The ten open-source (open-weight) models shipped out of the box for unit test generation. Chosen in November 2026 from the newest releases by their coding benchmark results; all are served through Ollama. 'local' models are downloaded to your machine, 'cloud' models are open-weight models too large for a PC that Ollama hosts (needs 'ollama signin' and Ollama usage credits or a paid plan). Edit this file to change the list; restart the app afterwards.",
   "_reviewed": "2026-11-15",
   "models": [
     {"id": "kimi-k3.1-pro:cloud", "label": "Kimi K3.1 Pro", "maker": "Moonshot AI", "released": "2026-10", "runs": "cloud", "size": "3T-class", "license": "Kimi license (custom)", "hf": "moonshotai", "note": "Newest and strongest open-weight coding model."},

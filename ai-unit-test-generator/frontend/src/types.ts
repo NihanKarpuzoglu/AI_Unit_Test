@@ -192,6 +192,19 @@ export interface HistoryEntry {
   passed: number;
   pass_rate: number;
   coverage: number;
+  /** Seconds the model took to write or repair the tests (0 for a manual run). */
+  model_seconds?: number;
+  /** Seconds to build, run and measure the tests. */
+  run_seconds?: number;
+}
+
+/** Reply of "Save result to database". */
+export interface RecordResult {
+  saved: boolean;
+  id: number;
+  /** True when this run was saved before and its row was replaced. */
+  updated: boolean;
+  path: string;
 }
 
 export interface JobState {
@@ -210,6 +223,10 @@ export interface JobState {
   default_output_dir: string;
   provider: string;
   model: string;
+  /** The user's additional request to the model ("" when none). */
+  user_request: string;
+  /** Row number in the results database once the result was saved there. */
+  recorded_id: number | null;
   files?: Record<string, string>;
   result?: RunResult;
   goals?: Goals;
@@ -221,6 +238,8 @@ export interface Health {
   version: string;
   toolchain: Record<string, string | null>;
   defaults: { pass_goal: number; coverage_goal: number; max_rounds: number; cxx: string; cc: string; gcov: string; test_subdir: string };
+  /** File of the results database. */
+  results_db: string;
 }
 
 export const targetKey = (t: Target) => `${t.kind}|${t.file}|${t.name}|${t.kind === "file" ? 0 : t.start_line}`;

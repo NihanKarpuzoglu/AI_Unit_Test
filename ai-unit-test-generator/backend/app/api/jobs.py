@@ -2,7 +2,8 @@
 File:    backend/app/api/jobs.py
 Project: AI Unit Test Generator
 Purpose: Routes for test generation: start a job, poll its progress, cancel
-         it, re-run edited tests ("Run & take coverage") and confirm (save).
+         it, re-run edited tests ("Run & take coverage"), confirm (save the
+         tests) and save the result to the results database.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from ..core import results_db
 from ..core.generator import manager
 from . import errors
 
@@ -28,6 +30,7 @@ class StartBody(BaseModel):
     model: str = ""
     max_rounds: int = 5
     settings: dict | None = None
+    user_request: str = ""                    # optional extra instructions for the model
 
 
 @router.post("")
@@ -71,3 +74,18 @@ class ConfirmBody(BaseModel):
 def confirm(job_id: str, body: ConfirmBody):
     with errors():
         return manager.confirm(manager.get(job_id), body.output_dir, body.files, body.overwrite)
+
+
+class RecordBody(BaseModel):
+    note: str = ""
+
+
+@router.post("/{job_id}/record")
+def record(job_id: str, body: RecordBody):
+    """Store the run's result in the results database (the preview page's
+    "Save result to database" button). Saving the same run again updates it."""
+    with errors():
+        job = manager.get(job_id)
+        saved = results_db.save(results_db.record_for(job, body.note))
+        job.recorded_id = saved["id"]
+        return saved

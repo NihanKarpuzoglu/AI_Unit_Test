@@ -494,16 +494,17 @@ def _parse_list(listing: str) -> list[str]:
     return names
 
 
+def program_version(cmd: str) -> str | None:
+    """First line of ``cmd --version``; None when the program is not found."""
+    if not shutil.which(cmd):
+        return None
+    code, out = _run([cmd, "--version"], Path.cwd(), timeout=15)
+    return out.splitlines()[0].strip() if code == 0 and out.strip() else cmd
+
+
 def toolchain_status(settings: BuildSettings | None = None) -> dict:
     """Which external programs are available (shown in the GUI)."""
     s = settings or BuildSettings()
-
-    def version(cmd: str) -> str | None:
-        if not shutil.which(cmd):
-            return None
-        code, out = _run([cmd, "--version"], Path.cwd(), timeout=15)
-        return out.splitlines()[0].strip() if code == 0 and out.strip() else cmd
-
     gt = gtest_setup.find()
-    return {"cxx": version(s.cxx), "cc": version(s.cc), "gcov": version(s.gcov), "git": version("git"),
-            "googletest": gt.source if gt else None}
+    return {"cxx": program_version(s.cxx), "cc": program_version(s.cc), "gcov": program_version(s.gcov),
+            "git": program_version("git"), "googletest": gt.source if gt else None}
