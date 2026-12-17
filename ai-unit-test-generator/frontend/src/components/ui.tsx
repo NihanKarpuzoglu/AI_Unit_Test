@@ -75,8 +75,9 @@ function scrollToLine(view: EditorView, line: number | undefined) {
   view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "start", yMargin: 60 }) });
 }
 
-/** Code viewer / editor. ``line`` scrolls the given 1-based line into view;
- *  ``extra`` adds CodeMirror extensions (e.g. coverage line colours). */
+/** Code viewer / editor. ``line`` scrolls the given 1-based line into view
+ *  and puts the cursor there (a new ``lineTick`` repeats the jump to the same
+ *  line); ``extra`` adds CodeMirror extensions (e.g. coverage line colours). */
 export function Code(props: {
   value: string; dark: boolean; editable?: boolean; onChange?: (v: string) => void; line?: number; lineTick?: number;
   extra?: Extension[];
@@ -84,11 +85,22 @@ export function Code(props: {
   const ref = useRef<ReactCodeMirrorRef>(null);
   const lineRef = useRef(props.line);
   lineRef.current = props.line;
+  const jumpKey = `${props.line ?? 0}:${props.lineTick ?? 0}`;
+  const jumpKeyRef = useRef(jumpKey);
+  jumpKeyRef.current = jumpKey;
+  // The jump last carried out. A jump happens only when a line is newly asked
+  // for, never because the text changed: in the editable test editor every
+  // keystroke changes the text, and repeating the jump pulled the cursor back
+  // to the selected test while the user typed. A jump asked for while the
+  // document is still empty waits until the text arrives.
+  const done = useRef("");
   const extensions = useMemo(() => [cpp(), baseTheme, EditorView.lineWrapping, ...(props.extra ?? [])], [props.extra]);
   useEffect(() => {
     const view = ref.current?.view;
-    if (view) scrollToLine(view, props.line);
-  }, [props.line, props.lineTick, props.value]);
+    if (!view || !props.line || done.current === jumpKey || view.state.doc.length === 0) return;
+    done.current = jumpKey;
+    scrollToLine(view, props.line);
+  }, [jumpKey, props.value]);
   return (
     <CodeMirror
       ref={ref}
@@ -99,7 +111,11 @@ export function Code(props: {
       editable={!!props.editable}
       readOnly={!props.editable}
       onChange={props.onChange}
-      onCreateEditor={(view) => requestAnimationFrame(() => scrollToLine(view, lineRef.current))}
+      onCreateEditor={(view) => requestAnimationFrame(() => {
+        // Scroll again once the new editor is laid out; this counts as the jump.
+        done.current = jumpKeyRef.current;
+        scrollToLine(view, lineRef.current);
+      })}
       basicSetup={{ foldGutter: true, highlightActiveLine: !!props.editable, highlightActiveLineGutter: !!props.editable }}
       className="code"
     />

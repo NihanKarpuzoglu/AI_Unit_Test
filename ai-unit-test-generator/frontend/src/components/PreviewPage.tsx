@@ -51,7 +51,8 @@ export default function PreviewPage(props: {
   const [conflicts, setConflicts] = useState<string[] | null>(null);
   const [saved, setSaved] = useState<{ dir: string; files: string[] } | null>(null);
   const [openCase, setOpenCase] = useState<Set<string>>(new Set());
-  const [line, setLine] = useState<{ n: number; tick: number }>({ n: 0, tick: 0 });
+  // Last "show this test" jump: only the test file it belongs to scrolls there.
+  const [line, setLine] = useState<{ file: string; n: number; tick: number }>({ file: "", n: 0, tick: 0 });
   const [onlyFailed, setOnlyFailed] = useState(false);
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
   const [covJump, setCovJump] = useState<CoverageJump | null>(null);
@@ -107,7 +108,7 @@ export default function PreviewPage(props: {
     } catch (e) { props.notify("error", (e as Error).message); }
   };
   const jumpToTest = (file: string, n: number) => {
-    if (files[file] !== undefined) { setActive(file); setLine({ n, tick: Date.now() }); }
+    if (files[file] !== undefined) { setActive(file); setLine({ file, n, tick: Date.now() }); }
   };
 
   const caseKey = (c: TestCase) => `${c.suite}.${c.name}`;
@@ -175,7 +176,8 @@ export default function PreviewPage(props: {
             )}
           </header>
           <div className="editor-body">
-            {active && <Code key={active} value={files[active] ?? ""} dark={props.dark} editable onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))} line={line.n} lineTick={line.tick} />}
+            {active && <Code key={active} value={files[active] ?? ""} dark={props.dark} editable onChange={(v) => setFiles((f) => ({ ...f, [active]: v }))}
+              line={line.file === active ? line.n : 0} lineTick={line.tick} />}
           </div>
           <div className="editor-foot muted small">You can edit the tests here. Press "Run &amp; take coverage" to build and measure your edits.</div>
         </section>
